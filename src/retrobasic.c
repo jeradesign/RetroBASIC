@@ -4034,19 +4034,21 @@ REDO_INPUT:
           if (input_result <= 0)
             exit(EXIT_FAILURE);
           
-          // test to see if the input is zero length, if so,
-          // exit INPUT and continue running the program with the old values
-          if (strlen(line) == 0)
-            break;
-          
           size_t len = strlen(line);
           
           // the last item on fgets is likely a newline, if so remove it
           // (this is important for Windows and non-TTY inputs which use fgets)
-          if (line[len - 1] == '\n') {
+          if (len > 0 && line[len - 1] == '\n') {
             line[len - 1] = '\0';
             len--;
           }
+          
+          // test to see if the input is zero length, if so,
+          // exit INPUT and continue running the program with the old values.
+          // this has to come after the newline is removed, or an empty line
+          // read with fgets would never count as empty
+          if (len == 0)
+            break;
           
           // optionally convert to upper case
           if (upper_case) {
