@@ -798,6 +798,13 @@ static format_spec_t parse_hp_numeric_spec(const char *str, int *pos)
         (*pos)++;
     }
     
+    /* HP's S takes a position of its own, ahead of the digits, so S5D
+       is six wide and prints 5400 as " +5400" */
+    if (has_sign && before_decimal > 0) {
+        before_decimal++;
+        blank_mask <<= 1;
+    }
+
     /* Determine spec type based on what we found */
     if (has_e) {
         spec.type = SPEC_TYPE_FLOAT;
