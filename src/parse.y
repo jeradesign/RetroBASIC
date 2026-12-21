@@ -376,6 +376,18 @@ statement:
     $$ = new;
   }
   |
+  CLEAR expression // MS: CLEAR n sets the string space, which RetroBASIC does not limit
+  {
+    statement_t *new = make_statement(CLEAR);
+    $$ = new;
+  }
+  |
+  CLEAR expression ',' expression // MS: CLEAR n,m also sets the top of memory
+  {
+    statement_t *new = make_statement(CLEAR);
+    $$ = new;
+  }
+  |
   CLR
   {
     statement_t *new = make_statement(CLEAR);
