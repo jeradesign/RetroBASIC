@@ -1513,6 +1513,20 @@ value_t evaluate_expression(const expression_t *expression)
 					}
 						break;
 
+					// returns today's date as MM/DD/YY, from PDP-11 BASIC's DAT$
+					case DATE_STR:
+					{
+						result.type = STRING;
+						
+						time_t now = time(NULL);
+						struct tm *local_time = localtime(&now);
+						
+						char buff[16];
+						snprintf(buff, sizeof buff, "%02d/%02d/%02d", local_time->tm_mon + 1, local_time->tm_mday, local_time->tm_year % 100);
+						result.string = str_new(buff);
+					}
+						break;
+						
 					// returns fractional hours since midnight (arity-0 version)
 					case CLK:
 					{

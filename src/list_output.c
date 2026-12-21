@@ -257,6 +257,7 @@ static const char *function_token_name(int opcode)
     case UCASE: return "UCASE$";
     case LCASE: return "LCASE$";
     case TIME_STR: return "TIME$";
+    case DATE_STR: return "DAT$";
     case BINSTR: return "BIN$";
     case HEXSTR: return "HEX$";
     case OCTSTR: return "OCT$";
