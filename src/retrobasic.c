@@ -3384,7 +3384,18 @@ static void perform_statement(list_t *statement_entry)
 						}
 						
 						// see if there already are dimensions, if so report a redim
+            // running the same DIM again with the same bounds does nothing:
+            // in HP BASIC, DIM is a declaration, and programs such as Life
+            // from "What to Do After You Hit Return" run it each time round
             if (storage->dimed_dimensions != NULL) {
+              int same = lst_length(storage->dimed_dimensions) == lst_length(var->subscripts);
+              list_t *D = storage->dimed_dimensions;
+              for (list_t *L = var->subscripts; same && L != NULL; L = lst_next(L), D = lst_next(D)) {
+                value_t v = evaluate_expression(L->data);
+                same = v.type != STRING && (int)v.number == POINTER_TO_INT(D->data);
+              }
+              if (same)
+                continue;
               handle_error(ern_REDIM_ARRAY, "DIM of already DIMmed variable.");
               break;
             }
