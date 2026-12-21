@@ -157,6 +157,10 @@ format_dialect_t format_detect_dialect(const char *format_str)
         /* HP uses A for character (not provided in MS/QBasic) */
         if (format_str[i] == 'A')
             return DIALECT_HP;
+
+        /* HP replicates a group with n(...) */
+        if (format_str[i] == '(' && i > 0 && isdigit(format_str[i-1]))
+            return DIALECT_HP;
         
         /* QBasic-specific: ^ for exponential (not E or D) */
         if (format_str[i] == '^')
@@ -333,6 +337,12 @@ char* format_apply_values(const format_string_t *fmt,
         format_spec_t *spec = &fmt->specs[spec_idx];
         char *formatted = NULL;
         size_t formatted_len = 0;
+
+        /* the output ends at the first field left without a value */
+        if (num_values > 0 && value_idx >= num_values &&
+            (spec->type == SPEC_TYPE_STRING || spec->type == SPEC_TYPE_INTEGER ||
+             spec->type == SPEC_TYPE_FIXED || spec->type == SPEC_TYPE_FLOAT))
+            break;
         
         
         switch (spec->type) {
@@ -447,7 +457,68 @@ char* format_apply_values(const format_string_t *fmt,
  * @param format_str The HP IMAGE format string to parse
  * @return Allocated format_string_t structure, or NULL on parse error
  */
+static format_string_t* parse_hp_format_body(const char *format_str);
+
+/**
+ * Expand HP replicated groups: n(...) becomes n copies of its contents,
+ * separated by commas, so "3(4X,DD)" reads as "4X,DD,4X,DD,4X,DD".
+ * Nested groups are expanded from the inside out. Quoted literals are
+ * left alone.
+ *
+ * @param str The HP IMAGE format string
+ * @return Malloc'd expanded string (caller must free), or NULL if out of memory
+ */
+static char* expand_hp_groups(const char *str)
+{
+    char *s = strdup(str);
+    if (!s) return NULL;
+
+    for (;;) {
+        /* find an innermost "(" outside quotes */
+        int in_quote = 0, open = -1, close = -1;
+        for (int i = 0; s[i]; i++) {
+            if (s[i] == '"') in_quote = !in_quote;
+            else if (!in_quote && s[i] == '(') open = i;
+            else if (!in_quote && s[i] == ')' && open >= 0) { close = i; break; }
+        }
+        if (open < 0 || close < 0) return s;
+
+        /* its replicator is the run of digits just before it, 1 if none */
+        int start = open, count = 0, scale = 1;
+        while (start > 0 && isdigit((unsigned char)s[start - 1])) {
+            start--;
+            count += (s[start] - '0') * scale;
+            scale *= 10;
+        }
+        if (start == open) count = 1;
+
+        size_t body_len = close - open - 1;
+        size_t new_len = strlen(s) - (close + 1 - start) + (count > 0 ? count * (body_len + 1) - 1 : 0);
+        char *t = (char*)malloc(new_len + 1);
+        if (!t) { free(s); return NULL; }
+        size_t p = 0;
+        memcpy(t, s, start); p = start;
+        for (int k = 0; k < count; k++) {
+            if (k > 0) t[p++] = ',';
+            memcpy(t + p, s + open + 1, body_len); p += body_len;
+        }
+        strcpy(t + p, s + close + 1);
+        free(s);
+        s = t;
+    }
+}
+
 static format_string_t* parse_hp_format(const char *format_str)
+{
+    if (!format_str) return NULL;
+    char *expanded = expand_hp_groups(format_str);
+    if (!expanded) return NULL;
+    format_string_t *fmt = parse_hp_format_body(expanded);
+    free(expanded);
+    return fmt;
+}
+
+static format_string_t* parse_hp_format_body(const char *format_str)
 {
     if (!format_str) return NULL;
     
@@ -569,9 +640,20 @@ static format_string_t* parse_hp_format(const char *format_str)
         
         /* Check for numeric spec with repetition factor or other numeric-starting spec */
         if (isdigit(c) || c == 'D' || c == 'S' || c == '.' || c == 'A' || c == 'X') {
+            /* a count before A or X belongs to a string or blank spec ("4X") */
+            int after_count = pos;
+            while (isdigit((unsigned char)format_str[after_count])) after_count++;
+            if (isdigit(c) && (format_str[after_count] == 'A' || format_str[after_count] == 'X'))
+                c = format_str[after_count];
             /* Try to parse as numeric first (handles leading digits like "5D") */
             if (isdigit(c) || c == 'D' || c == 'S' || c == '.') {
+                int spec_start = pos;
                 format_spec_t spec = parse_hp_numeric_spec(format_str, &pos);
+                if (spec.type == 0) {
+                    /* not a numeric spec after all: skip it rather than loop */
+                    if (pos == spec_start) pos++;
+                    continue;
+                }
                 if (fmt->num_specs >= fmt->capacity) {
                     fmt->capacity *= 2;
                     format_spec_t *new_specs = REALLOC_SPECS(fmt->specs, fmt->capacity);
@@ -641,30 +723,40 @@ static format_spec_t parse_hp_numeric_spec(const char *str, int *pos)
         (*pos)++;
     }
     
-    /* Parse repetition factor (leading digits before format character) */
-    /* HP format is: [rep_factor]A or [rep_factor]D where rep_factor is optional */
-    /* So "5D" = 5 digit positions, "D" = 1 digit position */
-    if (isdigit(str[*pos])) {
-        rep_factor = 0;
-        while (isdigit(str[*pos])) {
-            rep_factor = rep_factor * 10 + (str[*pos] - '0');
-            (*pos)++;
+    /* Count the digit positions: each D is one, nD is n. An X between D's
+       (HP's blank inside a number, as in DDXDDDXDDD) puts a blank there. */
+    unsigned long long blank_mask = 0;
+    for (;;) {
+        int p = *pos, n = 0;
+        while (isdigit((unsigned char)str[p])) n = n * 10 + (str[p++] - '0');
+        if (str[p] == 'D') {
+            before_decimal += (p > *pos) ? n : 1;
+            *pos = p + 1;
+            continue;
         }
+        if (str[p] == 'X' && before_decimal > 0) {
+            /* only a blank inside the number: a D must follow the X's */
+            int q = p;
+            while (str[q] == 'X') q++;
+            int r = q;
+            while (isdigit((unsigned char)str[r])) r++;
+            if (str[r] == 'D') {
+                if (before_decimal < 64) blank_mask |= 1ULL << before_decimal;
+                *pos = q;
+                continue;
+            }
+        }
+        break;
     }
-    
-    /* Now we MUST see D's */
-    if (str[*pos] != 'D') {
+
+    /* Now we MUST have seen D's */
+    if (before_decimal == 0) {
         /* No D found, this isn't a valid numeric spec. Return empty spec */
         spec.type = 0;  /* Empty/error spec */
         return spec;
     }
-    
-    /* Use rep_factor for digit count; consume all consecutive D's */
-    before_decimal = rep_factor;  /* The rep_factor IS the field width */
-    while (str[*pos] == 'D') {
-        (*pos)++;  /* Skip the D's */
-    }
-    
+    (void)rep_factor;
+
     /* Check for decimal point */
     if (str[*pos] == '.') {
         (*pos)++;
@@ -679,11 +771,16 @@ static format_spec_t parse_hp_numeric_spec(const char *str, int *pos)
             }
         }
         
-        /* Use rep factor for after-decimal field width; consume all consecutive D's */
+        /* Count the D's after the decimal point: each D is one, nD is n */
         if (str[*pos] == 'D') {
             after_decimal = after_rep;
-            while (str[*pos] == 'D') {
-                (*pos)++;  /* Skip the D's */
+            (*pos)++;
+            for (;;) {
+                int p = *pos, n = 0;
+                while (isdigit((unsigned char)str[p])) n = n * 10 + (str[p++] - '0');
+                if (str[p] != 'D') break;
+                after_decimal += (p > *pos) ? n : 1;
+                *pos = p + 1;
             }
         }
     }
@@ -724,9 +821,10 @@ static format_spec_t parse_hp_numeric_spec(const char *str, int *pos)
         spec.detail.integer.width = before_decimal;
         spec.detail.integer.has_sign = has_sign;
         spec.detail.integer.sign_pos = sign_pos;
-        spec.detail.integer.variant = INT_NORMAL;
+        spec.detail.integer.variant = blank_mask ? INT_HP_GROUPED : INT_NORMAL;
         spec.detail.integer.has_comma = 0;
         spec.detail.integer.percent_overflow = 0;
+        spec.detail.integer.blank_mask = blank_mask;
     }
     
     return spec;
@@ -1633,6 +1731,19 @@ static char* format_integer_value(const format_spec_t *spec, double value)
         snprintf(result, 128, "%+*ld", width, int_val);
     } else {
         snprintf(result, 128, "%*ld", width, int_val);
+    }
+
+    /* HP: put the blanks of DDXDDD between the digit positions */
+    if (spec->detail.integer.variant == INT_HP_GROUPED && (int)strlen(result) == width) {
+        char grouped[128];
+        int g = 0;
+        for (int k = 0; k < width && g < 126; k++) {
+            if (k < 64 && (spec->detail.integer.blank_mask >> k) & 1ULL)
+                grouped[g++] = ' ';
+            grouped[g++] = result[k];
+        }
+        grouped[g] = '\0';
+        strcpy(result, grouped);
     }
     
     return result;
