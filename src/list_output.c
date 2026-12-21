@@ -571,6 +571,14 @@ static char *statement_to_string(statement_t *statement)
       sb_append(&sb, ",");
       append_printlist(&sb, statement->parms.input);
       break;
+    case ENTER:
+      sb_append(&sb, "ENTER ");
+      append_expression(&sb, statement->parms.enter.limit, 0);
+      sb_append(&sb, ",");
+      sb_append(&sb, statement->parms.enter.response->name);
+      sb_append(&sb, ",");
+      sb_append(&sb, statement->parms.enter.variable->name);
+      break;
     case INPUT_LINE:
       sb_append(&sb, "INPUT LINE ");
       if (statement->parms.generic.generic_parameter) {

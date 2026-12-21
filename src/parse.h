@@ -220,7 +220,8 @@
      MATMUL = 436,
      MATSCA = 437,
      MATFIL = 438,
-     NUM = 439
+     NUM = 439,
+     ENTER = 440
    };
 #endif
 /* Tokens.  */
@@ -406,6 +407,7 @@
 #define MATSCA 437
 #define MATFIL 438
 #define NUM 439
+#define ENTER 440
 
 
 

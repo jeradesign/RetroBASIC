@@ -4225,6 +4225,52 @@ REDO_INPUT:
         // a simplified version of INPUT that reads an entire line into a single
         // string variable. it does not print the ? and does not allow prompts
         // unlike the normal INPUT, we can handle both LINPUT and LINPUT_FILE here
+      case ENTER:
+      {
+        // HP's ENTER limit,response,variable reads one value with no prompt.
+        // HP gave up after limit seconds; here there is no time limit, and
+        // response is set to the number of seconds the reply took
+        either_t *response;
+        either_t *value;
+        int type = 0;
+        char line[MAX_INPUT_LENGTH];
+
+        fflush(stdout);
+        time_t started = time(NULL);
+        int input_result = raw_mode_input_line(line, sizeof(line));
+        if (input_result == -1) {
+          pause_requested = 1;
+          break;
+        }
+        if (input_result <= 0)
+          exit(EXIT_FAILURE);
+        interpreter_state.cursor_column = 0;
+
+        size_t len = strlen(line);
+        if (len > 0 && line[len - 1] == '\n')
+          line[--len] = '\0';
+        if (upper_case)
+          str_toupper(line);
+
+        response = variable_value(statement->parms.enter.response, &type);
+        if (type == STRING) {
+          handle_error(ern_TYPE_MISMATCH, "ENTER response time must be numeric");
+          break;
+        }
+        response->number = difftime(time(NULL), started);
+
+        value = variable_value(statement->parms.enter.variable, &type);
+        if (type == STRING) {
+          value->string = str_new(line);
+        } else {
+          char *end;
+          value->number = strtod(line, &end);
+          if (end == line)
+            handle_error(ern_INPUT_REDO, "String in numeric ENTER");
+        }
+      }
+        break;
+
       case INPUT_LINE:
       {
         // default to STDIN

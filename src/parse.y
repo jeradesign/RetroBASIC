@@ -119,6 +119,7 @@ static expression_t *make_operator(int arity, int o)
 %token IF
 %token INPUT
 %token INPUT_LINE
+%token ENTER
 %token LET
 %token LIST
 %token LIST_FILE
@@ -662,6 +663,16 @@ statement:
     statement_t *new = make_statement(INPUT_FILE);
     new->parms.generic.generic_parameter = $3;
     new->parms.input = $5;
+    $$ = new;
+  }
+  |
+  ENTER expression ',' variable ',' variable
+  {
+    /* HP: ENTER limit,response,variable reads one value with no prompt */
+    statement_t *new = make_statement(ENTER);
+    new->parms.enter.limit = $2;
+    new->parms.enter.response = $4;
+    new->parms.enter.variable = $6;
     $$ = new;
   }
   |

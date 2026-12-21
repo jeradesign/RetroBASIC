@@ -83,6 +83,7 @@ GO" "?TO  { return GOTO; }
 IF        { return IF; }
 INPUT     { return INPUT; }
 LINPUT    { return INPUT_LINE; }
+ENTER     { return ENTER; } // HP timed input, ENTER limit,time,variable
 LINE" "?INPUT    { return INPUT_LINE; }
 INPUT" "?LINE    { return INPUT_LINE; }
 LET       { return LET; }
