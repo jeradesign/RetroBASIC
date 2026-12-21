@@ -87,7 +87,7 @@ static expression_t *make_operator(int arity, int o)
 %type <l> program line statements
 %type <l> printlist exprlist varlist slicelist //assignlist
 %type <i> printsep binary_op comparison_op e2op term unary_op fn_0 fn_1 fn_2 fn_x
-%type <expression> expression expression0 expression1 expression2 expression3 expression4 function factor
+%type <expression> expression expression0 expression1 expression2 expression3 expression35 expression4 function factor
 %type <statement> statement
 %type <variable> variable user_function
 
@@ -1654,9 +1654,9 @@ e2op:   '+' { $$ = '+'; } |
         ;
 
 expression3:
-  expression4
+  expression35
   |
-  expression3 term expression4
+  expression3 term expression35
   {
     expression_t *new = make_operator(2, $2);
     new->parms.op.p[0] = $1;
@@ -1670,8 +1670,20 @@ term:   '*' { $$ = '*'; } |
         MOD { $$ = MOD; } |
         DIV { $$ = DIV; } |
         MAX { $$ = MAX; } |
-        MIN { $$ = MIN; } |
-        '^' { $$ = '^'; } ;
+        MIN { $$ = MIN; } ;
+
+ /* exponentiation binds tighter than multiplication, and like MS BASIC it groups left to right */
+expression35:
+  expression4
+  |
+  expression35 '^' expression4
+  {
+    expression_t *new = make_operator(2, '^');
+    new->parms.op.p[0] = $1;
+    new->parms.op.p[1] = $3;
+    $$ = new;
+  }
+  ;
 
 expression4:
   function
