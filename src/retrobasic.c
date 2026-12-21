@@ -4087,8 +4087,11 @@ REDO_INPUT:
               }
               num_input++;
 
-              // strtod leaves us on the separator, so...
-              if (*end == ',' || *end == ' ')
+              // strtod leaves us on the separator, which may follow blanks, as in
+              // "30 , 15" from HP's PRINT A;",";B, so skip those and one comma
+              while (*end == ' ' || *end == '\t')
+                end++;
+              if (*end == ',')
                 end++;
             } else {
               // get rid of any previous string
@@ -4190,8 +4193,11 @@ REDO_INPUT:
               }
               num_input++;
 
-              // strtod leaves us on the separator, so...
-              if (*end == ',' || *end == ' ')
+              // strtod leaves us on the separator, which may follow blanks, as in
+              // "30 , 15" from HP's PRINT A;",";B, so skip those and one comma
+              while (*end == ' ' || *end == '\t')
+                end++;
+              if (*end == ',')
                 end++;
             } else {
               if (value->string)
@@ -4299,8 +4305,11 @@ REDO_INPUT:
             }
             num_input++;
 
-            // strtod leaves us on the separator, so...
-            if (*end == ',' || *end == ' ')
+            // strtod leaves us on the separator, which may follow blanks, as in
+            // "30 , 15" from HP's PRINT A;",";B, so skip those and one comma
+            while (*end == ' ' || *end == '\t')
+              end++;
+            if (*end == ',')
               end++;
           } else {
             if (value->string)

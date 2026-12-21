@@ -1,6 +1,7 @@
 #!/bin/sh
 # Minimal regression harness for RetroBASIC.
 # Runs each tests/cases/*.bas program and compares stdout to tests/cases/*.expected.
+# If tests/cases/*.input exists, it is fed to the program as standard input.
 # Requires `diff` (provided by diffutils). Line endings are normalized (CRLF -> LF).
 set -u
 
@@ -34,7 +35,9 @@ for bas in tests/cases/*.bas; do
     actual="$workdir/actual"
     err="$workdir/err"
     raw="$workdir/raw"
-    "$BIN" "$bas" >"$raw" 2>"$err"
+    input="tests/cases/$name.input"
+    [ -f "$input" ] || input=/dev/null
+    "$BIN" "$bas" <"$input" >"$raw" 2>"$err"
     rc=$?
     tr -d '\r' < "$raw" > "$actual"
 
