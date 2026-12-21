@@ -814,6 +814,41 @@ bool slice_limits(const variable_reference_t *variable, const variable_storage_t
 }
 
 /**
+ * HP's multiple assignment A=B=C=0 is parsed as A = ((B=C)=0), a chain of
+ * comparisons. Adds the variables on the left of that chain to @p targets
+ * and returns true if every operand left of the last = is a plain variable.
+ */
+static bool collect_assignment_chain(expression_t *e, list_t **targets)
+{
+  if (e->type == variable) {
+    *targets = lst_append(*targets, e->parms.variable);
+    return true;
+  }
+  if (e->type == op && e->parms.op.opcode == '=' && e->parms.op.arity == 2)
+    return collect_assignment_chain(e->parms.op.p[0], targets) && collect_assignment_chain(e->parms.op.p[1], targets);
+  return false;
+}
+
+/**
+ * Stores @p value in @p variable for a multiple assignment, checking the type.
+ */
+static void assign_chain_value(variable_reference_t *var, value_t value)
+{
+  int type = 0;
+  either_t *stored_val = variable_value(var, &type);
+  if ((type == STRING) != (value.type == STRING)) {
+    handle_error(ern_TYPE_MISMATCH, "Type mismatch in assignment");
+    return;
+  }
+  if (type == STRING)
+    stored_val->string = str_new(value.string);
+  else if (type == INTEGER)
+    stored_val->number = floor(value.number);
+  else
+    stored_val->number = value.number;
+}
+
+/**
  * Returns the expression_t for a user-defined function, or inserts it if its new.
  *
  * Similar to variable_value in concept, the difference is that this returns an
@@ -4324,6 +4359,23 @@ REDO_INPUT:
         either_t *stored_val;
         int type = 0;
         value_t exp_val;
+
+        // in the HP dialect, A=B=C=0 assigns 0 to all three variables rather
+        // than storing the result of a comparison in A
+        if (string_slicing) {
+          expression_t *e = statement->parms.let.expression;
+          list_t *targets = NULL;
+          if (e->type == op && e->parms.op.opcode == '=' && e->parms.op.arity == 2 &&
+              collect_assignment_chain(e->parms.op.p[0], &targets)) {
+            value_t chain_value = evaluate_expression(e->parms.op.p[1]);
+            assign_chain_value(statement->parms.let.variable, chain_value);
+            for (list_t *t = lst_first_node(targets); t != NULL; t = lst_next(t))
+              assign_chain_value(t->data, chain_value);
+            lst_free(targets);
+            break;
+          }
+          lst_free(targets);
+        }
         
         // get/make the storage entry for this variable
         stored_val = variable_value(statement->parms.let.variable, &type);
