@@ -322,7 +322,10 @@ NUM       { return NUM; }  // number of items type in a single INPUT, or VAL in 
 
  /* string constants */
 \"[^"^\n]*[\"\n] {
-            yytext[strlen(yytext) - 1] = '\0';
+            if (yytext[yyleng - 1] == '\n')
+              yyless(yyleng - 1); /* unterminated string: give the line end back */
+            else
+              yytext[yyleng - 1] = '\0';
             yylval.s = str_new(yytext + 1);
             return STRING;
           }
