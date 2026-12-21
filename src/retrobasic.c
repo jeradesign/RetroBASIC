@@ -3763,10 +3763,16 @@ static void perform_statement(list_t *statement_entry)
         // Before creating a new FOR entry, check if there's already a FOR entry
         // for this variable on the stack. If so, remove it to prevent corruption
         // when re-entering a FOR loop via a GOTO that bypasses the NEXT.
-        list_t *stack_node = lst_first_node(interpreter_state.runtime_stack);
+        // Only look as far as the innermost GOSUB: a subroutine that runs its
+        // own FOR P1 must not take away a FOR P1 loop that called it, or the
+        // caller's NEXT P1 fails after RETURN (Star Trader's REPORT does this)
+        // the top of the stack is its last node, so look from there down
+        list_t *stack_node = lst_last_node(interpreter_state.runtime_stack);
         while (stack_node != NULL) {
-          list_t *next_node = lst_next(stack_node);
+          list_t *next_node = lst_previous(stack_node);
           stack_entry_t *entry = (stack_entry_t *)stack_node->data;
+          if (entry->type == gosub_entry)
+            break;
           if (entry->type == for_entry && 
               strcmp(entry->_for.index_variable->name, statement->parms._for.variable->name) == 0) {
             interpreter_state.runtime_stack = lst_remove_node_with_data(interpreter_state.runtime_stack, entry);
