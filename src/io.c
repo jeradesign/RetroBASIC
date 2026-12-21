@@ -456,6 +456,11 @@ int peek_key(void)
  */
 int raw_mode_input_line(char *buffer, size_t size)
 {
+  return raw_mode_input_line_timed(buffer, size, 0);
+}
+
+int raw_mode_input_line_timed(char *buffer, size_t size, double limit)
+{
 #if defined(_WIN32) || defined(WIN32)
   /* Windows falls back to canonical fgets behavior for INPUT */
   return (fgets(buffer, size, stdin) == buffer) ? 1 : 0;
@@ -467,6 +472,8 @@ int raw_mode_input_line(char *buffer, size_t size)
   
   size_t pos = 0;
   unsigned char c;
+  struct timeval started;
+  gettimeofday(&started, NULL);
   
   while (pos < size - 1) {
     /* If peek_key() buffered a character, consume it first */
@@ -488,7 +495,16 @@ int raw_mode_input_line(char *buffer, size_t size)
         return -1;  /* error */
       }
       if (sel == 0) {
-        /* Timeout - loop again */
+        /* Timeout - give up if the time limit has passed, else loop again */
+        if (limit > 0) {
+          struct timeval now;
+          gettimeofday(&now, NULL);
+          double elapsed = (now.tv_sec - started.tv_sec) + (now.tv_usec - started.tv_usec) / 1e6;
+          if (elapsed >= limit) {
+            buffer[0] = '\0';
+            return -2;
+          }
+        }
         continue;
       }
 

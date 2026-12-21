@@ -4228,16 +4228,27 @@ REDO_INPUT:
       case ENTER:
       {
         // HP's ENTER limit,response,variable reads one value with no prompt.
-        // HP gave up after limit seconds; here there is no time limit, and
-        // response is set to the number of seconds the reply took
+        // At a terminal it gives up after limit seconds, setting response to -256
+        // and leaving the variable alone; otherwise response is set to the number
+        // of seconds the reply took. Input that is not a terminal has no time limit
         either_t *response;
         either_t *value;
         int type = 0;
         char line[MAX_INPUT_LENGTH];
 
         fflush(stdout);
+        value_t limit = evaluate_expression(statement->parms.enter.limit);
         time_t started = time(NULL);
-        int input_result = raw_mode_input_line(line, sizeof(line));
+        int input_result = raw_mode_input_line_timed(line, sizeof(line), limit.type == NUMBER ? limit.number : 0);
+        if (input_result == -2) {
+          response = variable_value(statement->parms.enter.response, &type);
+          if (type == STRING) {
+            handle_error(ern_TYPE_MISMATCH, "ENTER response time must be numeric");
+            break;
+          }
+          response->number = -256;
+          break;
+        }
         if (input_result == -1) {
           pause_requested = 1;
           break;
