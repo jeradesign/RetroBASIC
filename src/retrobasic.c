@@ -100,6 +100,7 @@ typedef struct {
 
 /* forward declares */
 static bool slice_limits(const variable_reference_t *variable, const variable_storage_t *value, int *start, int* end);
+static int hp_string_max(const variable_storage_t *storage);
 
 //static value_t evaluate_expression(const expression_t *e);
 
@@ -708,9 +709,17 @@ either_t* variable_value(const variable_reference_t *variable, int *type)
       either_t orig_string = storage->value[index];
       either_t *result = calloc(1, sizeof(*result));
       result->string = str_new(orig_string.string ? orig_string.string : "");
+      int len = (int)strlen(result->string);
       if (slice_end < slice_start)
         result->string[0] = '\0';  // an empty slice, like HP's A$[LEN(A$)+1]
-      else
+      else if (slice_end >= len) {
+        // an HP slice past the end of the string reads blanks there
+        char *padded = malloc(slice_end - slice_start + 2);
+        for (int i = slice_start; i <= slice_end; i++)
+          padded[i - slice_start] = (i < len) ? result->string[i] : ' ';
+        padded[slice_end - slice_start + 1] = '\0';
+        result->string = padded;
+      } else
         str_erase(result->string, slice_start, slice_end - slice_start + 1);
       return result; // NOTE: this is leaking!
     } // had a slice
@@ -798,8 +807,13 @@ bool slice_limits(const variable_reference_t *variable, const variable_storage_t
       *start = (int)fmax(*start, 1);
       *end = (int)fmin(*end, strlen(storage->value->string));
     } else {
-      // HP allows A$[I,J] for 1 <= I <= J+1 and J <= LEN(A$); I=J+1 is the empty string
-      if (*start < 1 || *start > *end + 1 || *end > current_len)
+      // HP allows A$[I,J] for 1 <= I <= J+1 and J <= LEN(A$); I=J+1 is the
+      // empty string. J may also run past LEN(A$) up to the DIMmed length,
+      // where the characters read as blanks: Star Trader takes the star
+      // name typed as "SOL" and compares A$[1,4] with "SOL "
+      int max = hp_string_max(storage);
+      int limit = (max > current_len) ? max : current_len;
+      if (*start < 1 || *start > *end + 1 || *end > limit || (*end > current_len && *start > current_len + 1))
         handle_error(ern_ILLEGAL_VALUE, "String slice out of bounds");
     }
     
