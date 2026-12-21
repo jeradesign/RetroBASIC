@@ -119,7 +119,6 @@ static expression_t *make_operator(int arity, int o)
 %token IF
 %token INPUT
 %token INPUT_LINE
-%token ENTER
 %token LET
 %token LIST
 %token LIST_FILE
@@ -263,6 +262,7 @@ static expression_t *make_operator(int arity, int o)
 %token MATFIL /* fill an array with a value */
 
 %token NUM  /* introduced in Dartmouth for MAT INPUT, but we use it more generally */
+%token ENTER /* HP timed input */
 
 %%
 
