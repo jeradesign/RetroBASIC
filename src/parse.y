@@ -262,6 +262,7 @@ static expression_t *make_operator(int arity, int o)
 %token MATFIL /* fill an array with a value */
 
 %token NUM  /* introduced in Dartmouth for MAT INPUT, but we use it more generally */
+%token IMAGE /* HP format line for PRINT USING linenumber */
 
 %%
 
@@ -325,6 +326,14 @@ statement:
   {
     statement_t *new = make_statement(REM);
     new->parms.rem = yylval.s; // the string has been modified in scan to remove the REM
+    $$ = new;
+  }
+  |
+  IMAGE
+  {
+    /* HP: IMAGE holds a format for PRINT USING linenumber; stored like a REM */
+    statement_t *new = make_statement(IMAGE);
+    new->parms.rem = yylval.s;
     $$ = new;
   }
   |
@@ -1123,6 +1132,15 @@ statement:
     statement_t *new = make_statement(PRINT);
     new->parms.print.format = $3;
     new->parms.print.item_list = $5;
+    $$ = new;
+  }
+  |
+  PRINT USING expression
+  {
+    /* HP: an image of literals alone needs no list */
+    statement_t *new = make_statement(PRINT);
+    new->parms.print.format = $3;
+    new->parms.print.item_list = NULL;
     $$ = new;
   }
   |
