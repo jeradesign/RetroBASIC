@@ -1401,7 +1401,7 @@ value_t evaluate_expression(const expression_t *expression)
         stored_val = variable_value(original_parameter->parms.variable, &type);
         if (updated_val.type == type) {
           if (type == STRING)
-            stored_val->string = updated_val.string;
+            stored_val->string = str_new(updated_val.string); // a copy: INPUT frees a variable's old string
           else
             stored_val->number = updated_val.number;
         } else {
@@ -4362,7 +4362,7 @@ REDO_INPUT:
             for (int i = 0; i <= slice_end - slice_start; i++)
               stored_var->value->string[i + slice_start] = exp_val.string[i];
           } else {
-            stored_val->string = exp_val.string;
+            stored_val->string = str_new(exp_val.string); // a copy: INPUT frees a variable's old string
           }
         }
       } //let
@@ -5333,7 +5333,7 @@ EXIT_MAT_INPUT:
           // test the type, if the variable and data are the same type assign it, otherwise return an error
           char *end;
           if (type == STRING)
-            variable_definition->string = data_value.string;
+            variable_definition->string = str_new(data_value.string); // a copy: INPUT frees a variable's old string
           else {
             variable_definition->number = strtod(data_value.string, &end);
             if (end == data_value.string)
