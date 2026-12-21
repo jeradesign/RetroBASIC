@@ -335,6 +335,14 @@ NUM       { return NUM; }  // number of items type in a single INPUT, or VAL in 
 
  /* DATA statements convert everything to a string */
 <DATA_STATEMENT>{
+ /* a quoted item may contain commas and colons */
+[ \t]*\"[^"\n]*\"[ \t]* {
+            yytext = str_trim(yytext);
+            yytext = str_unquote(yytext);
+            yylval.s = str_new(yytext);
+            return STRING;
+          }
+
 [^,:\n]* {
             // eat any leading and trailing whitespace
             yytext = str_trim(yytext);

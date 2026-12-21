@@ -941,6 +941,11 @@ static value_t read_next_data_value(void)
   // and update the pointer to the next entry (if there is one)
   interpreter_state.current_data_element = lst_next(interpreter_state.current_data_element);
 
+  // if that was the last item in this DATA statement, move past it so the
+  // next READ searches forward for the following DATA statement
+  if (interpreter_state.current_data_element == NULL)
+    interpreter_state.current_data_statement = lst_next(interpreter_state.current_data_statement);
+
   // all done
   return data_value;
 }
