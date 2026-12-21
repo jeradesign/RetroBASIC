@@ -4905,43 +4905,56 @@ EXIT_MAT_INPUT:
           break;
         }
         
-        // we have a for
-        stack_entry = stack_node->data;
-				
-				// see if the next has any variable names, that is, NEXT I vs. NEXT,
-				// and if so, ensure the latest FOR on the stack is one of those variables
-				if (lst_length(statement->parms.next) > 0) {
-					bool foundIt = false;
-					list_t *var = lst_first_node(statement->parms.next);
-					for (int i = 0; i < lst_length(statement->parms.next); i++) {
-						if (strcmp(stack_entry->_for.index_variable->name, ((variable_reference_t *)var->data)->name) == 0) {
-							foundIt = true;
-						}
-						else {
-							var = lst_next(statement->parms.next);
-						}
-					}
-					if (!foundIt) {
-						handle_error(ern_NEXT_NO_FOR, "NEXT with mismatched FOR");
-						break;
-					}
-				}
-				
-				// do a STEP
-        int type = 0;
-				either_t *lv = variable_value(stack_entry->_for.index_variable, &type);
-        lv->number += stack_entry->_for.step;
-				
-				// and see if we need to go back to the FOR or we're done and we continue on
-        if (((stack_entry->_for.step < 0) && (lv->number >= stack_entry->_for.end)) ||
-            ((stack_entry->_for.step > 0) && (lv->number <= stack_entry->_for.end))) {
-          // we're not done, go back to the head of the loop
-          interpreter_state.next_statement = lst_next(stack_entry->_for.head);
-        } else {
-          // we are done, remove this entry from the stack and just keep going
+        // NEXT with no variable steps the most recent FOR. NEXT J,I is the same
+        // as NEXT J: NEXT I, so step each named loop in turn, stopping at the
+        // first one that is not finished.
+        int var_count = lst_length(statement->parms.next);
+        list_t *var = lst_first_node(statement->parms.next);
+        int var_index = 0;
+        do {
+          // find the FOR to step. With a variable, it is the most recent FOR on
+          // that variable: as in MS and DEC BASIC, any loops inside it were
+          // abandoned by a jump out of them, so they are removed. The search
+          // stops at anything that isn't a FOR, such as a GOSUB.
+          list_t *for_node = lst_last_node(interpreter_state.runtime_stack);
+          if (var_count > 0) {
+            const char *name = ((variable_reference_t *)var->data)->name;
+            while (for_node != NULL && ((stack_entry_t *)for_node->data)->type == for_entry &&
+                   strcmp(((stack_entry_t *)for_node->data)->_for.index_variable->name, name) != 0)
+              for_node = lst_previous(for_node);
+          }
+          if (for_node == NULL || ((stack_entry_t *)for_node->data)->type != for_entry) {
+            handle_error(ern_NEXT_NO_FOR, "NEXT with mismatched FOR");
+            break;
+          }
+          // pop the abandoned inner loops
+          list_t *top = lst_last_node(interpreter_state.runtime_stack);
+          while (top != for_node) {
+            list_t *below = lst_previous(top);
+            stack_entry_t *inner = top->data;
+            interpreter_state.runtime_stack = lst_remove_node_with_data(interpreter_state.runtime_stack, inner);
+            free(inner);
+            top = below;
+          }
+          stack_entry = for_node->data;
+
+          // do a STEP
+          int type = 0;
+          either_t *lv = variable_value(stack_entry->_for.index_variable, &type);
+          lv->number += stack_entry->_for.step;
+
+          // and see if we need to go back to the FOR or we're done and we continue on
+          if (((stack_entry->_for.step < 0) && (lv->number >= stack_entry->_for.end)) ||
+              ((stack_entry->_for.step > 0) && (lv->number <= stack_entry->_for.end))) {
+            // we're not done, go back to the head of the loop
+            interpreter_state.next_statement = lst_next(stack_entry->_for.head);
+            break;
+          }
+          // we are done, remove this entry from the stack and go on to the next variable, if any
           interpreter_state.runtime_stack = lst_remove_node_with_data(interpreter_state.runtime_stack, stack_entry);
-					free(stack_entry);
-        }
+          free(stack_entry);
+          var = lst_next(var);
+        } while (++var_index < var_count);
       } // next
         break;
         
