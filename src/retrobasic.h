@@ -202,7 +202,18 @@ typedef struct statement_struct {
       expression_t *channel;
       expression_t *format;
       list_t *item_list;
+      bool hp_semicolon;              // HP PRINT #n;list, not PRINT #n,list
     } print;
+    struct {
+      expression_t *channel;
+      expression_t *record;           // NULL to read on from where the file is
+      list_t *variables;
+    } read_file;
+    struct {
+      expression_t *name;
+      expression_t *file;
+      variable_reference_t *result;   // HP's return code
+    } assign;
     list_t *read;
     char *rem;
     //        struct {

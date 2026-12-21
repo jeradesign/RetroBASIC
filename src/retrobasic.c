@@ -54,6 +54,7 @@ static void timersub(const struct timeval *a, const struct timeval *b, struct ti
 
 #include "retrobasic.h"
 #include "parse.h"
+#include "hpfiles.h"
 #include "io.h"
 #include "errors.h"
 #include "matrix.h"
@@ -5110,6 +5111,39 @@ EXIT_MAT_INPUT:
       {
         printitem_t *pp;
         
+        // HP: PRINT #n;list and PRINT #n,record;list write to an ASSIGNed file
+        if (statement->type == PRINT_FILE) {
+          int hp_channel = (int)floor(evaluate_expression(statement->parms.print.channel).number);
+          if (hpfile_is_assigned(hp_channel)) {
+            list_t *items = statement->parms.print.item_list;
+            if (!statement->parms.print.hp_semicolon && items != NULL) {
+              // the first item is the record to write from
+              pp = items->data;
+              int record = (int)floor(evaluate_expression(pp->expression).number);
+              if (!hpfile_seek_record(hp_channel, record)) {
+                handle_error(ern_ILLEGAL_VALUE, "PRINT # to a record past the end of the file");
+                break;
+              }
+              items = lst_next(items);
+            }
+            for (list_t *I = items; I != NULL; I = lst_next(I)) {
+              pp = I->data;
+              if (pp->expression == NULL)
+                continue;
+              value_t v = evaluate_expression(pp->expression);
+              if (!hpfile_write(hp_channel, v.type == STRING, v.type == STRING ? 0 : v.number, v.type == STRING ? v.string : NULL)) {
+                handle_error(ern_FILE_NOT_OUTPUT, "Attempt to PRINT # to a file that cannot be written");
+                break;
+              }
+            }
+            break;
+          }
+          if (statement->parms.print.hp_semicolon) {
+            handle_error(ern_FILE_NOT_OPEN, "PRINT # to a file that has not been ASSIGNed");
+            break;
+          }
+        }
+        
         // default to stdout unless it's a a PRINT_FILE
         FILE* fp = stdout;
         if (statement->type == PRINT_FILE) {
@@ -5349,6 +5383,85 @@ EXIT_MAT_INPUT:
       case REM:
       case QUOTEREM:
       case BANGREM:
+        break;
+        
+      case FILES:
+      {
+        // HP: FILES name,name,... ASSIGNs the files to 1, 2, ...; a * keeps a place for ASSIGN
+        char *names = str_new(statement->parms.rem ? statement->parms.rem : "");
+        int n = 1;
+        for (char *name = strtok(names, ","); name != NULL; name = strtok(NULL, ","), n++) {
+          while (isspace((unsigned char)*name))
+            name++;
+          char *end = name + strlen(name);
+          while (end > name && isspace((unsigned char)end[-1]))
+            *--end = '\0';
+          if (strcmp(name, "*") == 0 || *name == '\0')
+            continue;
+          if (hpfile_assign(n, name) == 3) {
+            handle_error(ern_FILE_NOT_FOUND, "FILES names a file that does not exist");
+            break;
+          }
+        }
+      }
+        break;
+        
+      case ASSIGN:
+      {
+        // HP: ASSIGN name,file,return sets return to 0 (read and write), 1 (read only) or 3 (no such file)
+        value_t name = evaluate_expression(statement->parms.assign.name);
+        value_t file = evaluate_expression(statement->parms.assign.file);
+        if (name.type != STRING || file.type == STRING) {
+          handle_error(ern_TYPE_MISMATCH, "ASSIGN needs a file name and a file number");
+          break;
+        }
+        int result = hpfile_assign((int)floor(file.number), name.string);
+        int type = 0;
+        either_t *code = variable_value(statement->parms.assign.result, &type);
+        if (type == STRING) {
+          handle_error(ern_TYPE_MISMATCH, "ASSIGN return code must be numeric");
+          break;
+        }
+        code->number = result;
+      }
+        break;
+        
+      case READ_FILE:
+      {
+        // HP: READ #n;list reads on through the file, READ #n,record;list from a record's start
+        int channel = (int)floor(evaluate_expression(statement->parms.read_file.channel).number);
+        if (!hpfile_is_assigned(channel)) {
+          handle_error(ern_FILE_NOT_OPEN, "READ # from a file that has not been ASSIGNed");
+          break;
+        }
+        if (statement->parms.read_file.record != NULL) {
+          int record = (int)floor(evaluate_expression(statement->parms.read_file.record).number);
+          if (!hpfile_seek_record(channel, record)) {
+            handle_error(ern_ILLEGAL_VALUE, "READ # from a record past the end of the file");
+            break;
+          }
+        }
+        for (list_t *V = statement->parms.read_file.variables; V != NULL; V = lst_next(V)) {
+          bool is_string;
+          double number;
+          char *string;
+          if (!hpfile_read(channel, &is_string, &number, &string)) {
+            handle_error(ern_OUT_OF_DATA, "END OF FILE");
+            break;
+          }
+          int type = 0;
+          either_t *variable = variable_value(V->data, &type);
+          if ((type == STRING) != is_string) {
+            handle_error(ern_TYPE_MISMATCH, "READ # found a string where a number was wanted, or the reverse");
+            break;
+          }
+          if (is_string)
+            variable->string = str_new(string);
+          else
+            variable->number = number;
+          free(string);
+        }
+      }
         break;
         
       case RESTORE:

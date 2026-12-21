@@ -220,7 +220,10 @@
      MATMUL = 436,
      MATSCA = 437,
      MATFIL = 438,
-     NUM = 439
+     NUM = 439,
+     FILES = 440,
+     ASSIGN = 441,
+     READ_FILE = 442
    };
 #endif
 /* Tokens.  */
@@ -406,6 +409,9 @@
 #define MATSCA 437
 #define MATFIL 438
 #define NUM 439
+#define FILES 440
+#define ASSIGN 441
+#define READ_FILE 442
 
 
 
@@ -423,7 +429,7 @@ typedef union YYSTYPE
   variable_reference_t *variable;
 }
 /* Line 1529 of yacc.c.  */
-#line 427 "src/parse.tab.h"
+#line 433 "src/parse.tab.h"
 	YYSTYPE;
 # define yystype YYSTYPE /* obsolescent; will be withdrawn */
 # define YYSTYPE_IS_DECLARED 1

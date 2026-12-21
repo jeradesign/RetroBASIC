@@ -686,7 +686,7 @@ static char *statement_to_string(statement_t *statement)
           if (has_items)
             sb_append(&sb, "; ");
         } else if (has_items) {
-          sb_append(&sb, ", ");
+          sb_append(&sb, statement->parms.print.hp_semicolon ? ";" : ", ");
         }
         append_printlist(&sb, statement->parms.print.item_list);
       }
@@ -716,6 +716,31 @@ static char *statement_to_string(statement_t *statement)
     case READ:
       sb_append(&sb, "READ ");
       append_varlist(&sb, statement->parms.read);
+      break;
+    case READ_FILE:
+      sb_append(&sb, "READ #");
+      append_expression(&sb, statement->parms.read_file.channel, 0);
+      if (statement->parms.read_file.record) {
+        sb_append(&sb, ",");
+        append_expression(&sb, statement->parms.read_file.record, 0);
+      }
+      if (statement->parms.read_file.variables) {
+        sb_append(&sb, ";");
+        append_varlist(&sb, statement->parms.read_file.variables);
+      }
+      break;
+    case FILES:
+      sb_append(&sb, "FILES");
+      if (statement->parms.rem)
+        sb_append(&sb, statement->parms.rem);
+      break;
+    case ASSIGN:
+      sb_append(&sb, "ASSIGN ");
+      append_expression(&sb, statement->parms.assign.name, 0);
+      sb_append(&sb, ",");
+      append_expression(&sb, statement->parms.assign.file, 0);
+      sb_append(&sb, ",");
+      append_variable_reference(&sb, statement->parms.assign.result);
       break;
     case RESTORE:
       sb_append(&sb, "RESTORE");
