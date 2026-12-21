@@ -4034,6 +4034,9 @@ REDO_INPUT:
           if (input_result <= 0)
             exit(EXIT_FAILURE);
           
+          // the reply ended with RETURN, so the next output starts a new line
+          interpreter_state.cursor_column = 0;
+          
           // test to see if the input is zero length, if so,
           // exit INPUT and continue running the program with the old values
           if (strlen(line) == 0)
@@ -4274,6 +4277,9 @@ REDO_INPUT:
             handle_error(ern_OUT_OF_DATA, "Reached the end-of-file while performing LINPUT");
             return;
           }
+          // a reply typed at the keyboard ended with RETURN, so output starts a new line
+          if (fp == stdin)
+            interpreter_state.cursor_column = 0;
           
           // test to see if the input is zero length or is a newline, if so,
           // exit INPUT and continue running the program with the old values
