@@ -4274,7 +4274,21 @@ REDO_INPUT:
           // see if we can get some data, we should at least get a return
           char line[MAX_INPUT_LENGTH];
           fflush(fp);
-          if (fgets(line, sizeof line, fp) == NULL) {
+          if (fp == stdin) {
+            // read the keyboard as INPUT does: a terminal is in raw mode, where
+            // fgets sees end-of-file at once
+            fflush(stdout);
+            int input_result = raw_mode_input_line(line, sizeof(line));
+            if (input_result == -1) {
+              /* BREAK detected during LINE INPUT */
+              pause_requested = 1;
+              break;
+            }
+            if (input_result <= 0) {
+              handle_error(ern_OUT_OF_DATA, "Reached the end-of-file while performing LINPUT");
+              return;
+            }
+          } else if (fgets(line, sizeof line, fp) == NULL) {
             handle_error(ern_OUT_OF_DATA, "Reached the end-of-file while performing LINPUT");
             return;
           }
