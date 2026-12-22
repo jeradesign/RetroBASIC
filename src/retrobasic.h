@@ -176,6 +176,7 @@ typedef struct statement_struct {
       expression_t *condition;
       list_t *then_expression;
       int then_linenumber; // implicit goto case
+      list_t *next_line;   // first statement of the next line, where a false IF goes
     } _if;
     list_t *input;
     struct {
