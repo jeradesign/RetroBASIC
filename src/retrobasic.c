@@ -4253,8 +4253,12 @@ REDO_INPUT:
           while (current_item) {
             if (((printitem_t *)current_item->data)->expression == NULL)
               current_item = lst_next(current_item);
-            else if (((printitem_t *)current_item->data)->expression->type == string)
+            else if (((printitem_t *)current_item->data)->expression->type == string) {
+              // a prompt, LINE INPUT "NAME? ";A$: print it as it is, with no "?"
+              if (fp == stdin)
+                print_expression(((printitem_t *)current_item->data)->expression, NULL, stdout);
               current_item = lst_next(current_item);
+            }
             else
               break;
           }
@@ -4275,13 +4279,26 @@ REDO_INPUT:
             return;
           }
           
-          // test to see if the input is zero length or is a newline, if so,
-          // exit INPUT and continue running the program with the old values
-          if (strlen(line) == 0 || *line == '\r' || *line == '\n')
-            break;
+          // remove the newline, and a carriage return before it
+          size_t len = strlen(line);
+          while (len > 0 && (line[len - 1] == '\n' || line[len - 1] == '\r'))
+            line[--len] = '\0';
           
-          // null-terminate the string and remove any newline
-          line[strlen(line) - 1] = '\0';
+          // a string variable gets the whole line, commas and all, and an empty
+          // line gives an empty string, as in MS BASIC
+          if (type == STRING) {
+            if (upper_case)
+              str_toupper(line);
+            if (value->string)
+              free(value->string);
+            value->string = str_new(line);
+            num_input++;
+            continue;
+          }
+          
+          // for a number, an empty line leaves the old value
+          if (len == 0)
+            break;
           
           // optionally convert to upper case
           if (upper_case)
