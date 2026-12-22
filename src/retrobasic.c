@@ -1313,7 +1313,8 @@ value_t evaluate_expression(const expression_t *expression)
     {
       int type = 0;
       either_t *p = variable_value(expression->parms.variable, &type);
-      result.type = type;
+      // %, ! and # variables hold doubles like any other: their values are NUMBERs
+      result.type = (type == STRING) ? STRING : NUMBER;
 			
 			// user functions will call this method while being set up and at that time the
 			// values are not valid, so...
@@ -4078,6 +4079,7 @@ REDO_INPUT:
             // read one value based on the type of the variable
             if (type >= NUMBER) {
               value->number = strtod(start, &end);
+              if (type == INTEGER) value->number = floor(value->number); // MS stores INT of the value
               
               // check to make sure that is a number
               if (value->number == 0.0 && start == end) {
@@ -4182,6 +4184,7 @@ REDO_INPUT:
             // read one value based on the type of the variable
             if (type >= NUMBER) {
               value->number = strtod(start, &end);
+              if (type == INTEGER) value->number = floor(value->number); // MS stores INT of the value
               
               // check to make sure that is a number
               // in this case we can't as for a redo so we fail the app
@@ -4291,6 +4294,7 @@ REDO_INPUT:
           char *end = line;
           if (type >= NUMBER) {
             value->number = strtod(line, &end);
+            if (type == INTEGER) value->number = floor(value->number); // MS stores INT of the value
             
             // check to make sure that is a number
             // in this case we can't as for a redo so we fail the app
@@ -4331,8 +4335,9 @@ REDO_INPUT:
         // evaluate the expression
         exp_val = evaluate_expression(statement->parms.let.expression);
         
-        // make sure we got the right type, and assign it if we did
-        if (exp_val.type != type) {
+        // make sure we got the right type, and assign it if we did: expressions
+        // are always NUMBER, so any number may go into a %, ! or # variable
+        if ((exp_val.type == STRING) != (type == STRING)) {
           handle_error(ern_TYPE_MISMATCH, "Type mismatch in assignment");
           break;
         }
@@ -5336,6 +5341,7 @@ EXIT_MAT_INPUT:
             variable_definition->string = data_value.string;
           else {
             variable_definition->number = strtod(data_value.string, &end);
+            if (type == INTEGER) variable_definition->number = floor(variable_definition->number); // MS stores INT of the value
             if (end == data_value.string)
               handle_error(ern_TYPE_MISMATCH, "READ with numeric variable but string data");
           }
