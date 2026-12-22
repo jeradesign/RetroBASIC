@@ -4274,10 +4274,19 @@ REDO_INPUT:
         if (type == STRING) {
           value->string = str_new(line);
         } else {
+          // A bare RETURN leaves the variable as it was; programs such as
+          // PCC's Zeros set it to a marker beforehand to detect "no reply"
           char *end;
-          value->number = strtod(line, &end);
-          if (end == line)
-            handle_error(ern_INPUT_REDO, "String in numeric ENTER");
+          const char *p = line;
+          while (*p == ' ' || *p == '\t')
+            p++;
+          if (*p != '\0') {
+            double number = strtod(line, &end);
+            if (end == line)
+              handle_error(ern_INPUT_REDO, "String in numeric ENTER");
+            else
+              value->number = number;
+          }
         }
       }
         break;
