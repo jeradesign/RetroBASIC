@@ -51,6 +51,7 @@ extern bool run_program;                // default to running the program, not j
 extern bool print_stats;                // when the program finishes running, should we print statistics?
 extern bool write_stats;                // ... or write them to a file?
 
+extern int output_width;                // terminal width for PRINT, 0 means lines never wrap
 extern int tab_columns;                 // based on PET BASIC, which is a good enough target
 extern bool trace_lines;
 extern bool upper_case;                 // force INPUT to upper case

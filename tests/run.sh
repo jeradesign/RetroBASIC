@@ -34,7 +34,11 @@ for bas in tests/cases/*.bas; do
     actual="$workdir/actual"
     err="$workdir/err"
     raw="$workdir/raw"
-    "$BIN" "$bas" >"$raw" 2>"$err"
+    # a test can give interpreter options, one line, in tests/cases/NAME.args
+    args=""
+    [ -f "tests/cases/$name.args" ] && args=$(cat "tests/cases/$name.args")
+    # shellcheck disable=SC2086
+    "$BIN" $args "$bas" >"$raw" 2>"$err"
     rc=$?
     tr -d '\r' < "$raw" > "$actual"
 

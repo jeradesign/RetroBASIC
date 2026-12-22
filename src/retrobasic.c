@@ -68,6 +68,7 @@ bool run_program = true;							// default to running the program, not just parsi
 bool print_stats = false;							// do not print or write stats by default
 bool write_stats = false;
 int tab_columns = 10;									// based on PET BASIC, which is a good enough target
+int output_width = 0;									// terminal width for PRINT, 0 means lines never wrap
 bool trace_lines = false;
 bool upper_case = false;							// force INPUT to upper case
 int array_base = 1;										// lower bound of arrays, can be set to 0 with OPTION BASE
@@ -2506,6 +2507,28 @@ value_t evaluate_expression(const expression_t *expression)
 } //evaluate_expression
 
 /**
+ * Writes PRINT text, keeping track of the cursor column. If an output width is
+ * set, a line that reaches it is ended before the next character, the way
+ * MS BASIC's terminal width works.
+ */
+static void print_wrapped(FILE *out, const char *s)
+{
+  for (; *s; s++) {
+    if (*s == '\n') {
+      fputc('\n', out);
+      interpreter_state.cursor_column = 0;
+      continue;
+    }
+    if (output_width > 0 && interpreter_state.cursor_column >= output_width) {
+      fputc('\n', out);
+      interpreter_state.cursor_column = 0;
+    }
+    fputc(*s, out);
+    interpreter_state.cursor_column++;
+  }
+}
+
+/**
  * Handles the PRINT and PRINT USING statements, which can get complex.
  */
 static void print_value(value_t v, const char *format, FILE* fp)
@@ -2567,13 +2590,21 @@ static void print_value(value_t v, const char *format, FILE* fp)
       {
         // for some reason, PRINT adds a space at the end of numbers
         char* a = number_to_string(v.number);
-        interpreter_state.cursor_column += fprintf(out, "%s ", a);
+        if (output_width > 0) {
+          print_wrapped(out, a);
+          print_wrapped(out, " ");
+        } else
+          interpreter_state.cursor_column += fprintf(out, "%s ", a);
       }
         break;
       case STRING:
         // printf will print "(null)" when used with a specifier, so...
-        if (v.string)
-          interpreter_state.cursor_column += fprintf(out, "%-s", v.string);
+        if (v.string) {
+          if (output_width > 0)
+            print_wrapped(out, v.string);
+          else
+            interpreter_state.cursor_column += fprintf(out, "%-s", v.string);
+        }
         break;
     }
   }
@@ -5197,6 +5228,12 @@ EXIT_MAT_INPUT:
 						if (pp->separator == ',')
 							//FIXME: this should wrap at 80 columns
 							while (interpreter_state.cursor_column % tab_columns != 0) {
+								if (output_width > 0 && interpreter_state.cursor_column >= output_width) {
+									// MS BASIC starts a new line rather than padding past the width
+									fprintf(fp, "\n");
+									interpreter_state.cursor_column = 0;
+									break;
+								}
 								fprintf(fp, " ");
 								interpreter_state.cursor_column++;
 							}
