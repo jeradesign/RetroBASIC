@@ -2629,6 +2629,16 @@ static int line_for_statement(const list_t *statement)
   return -1;
 } //line_for_statement
 
+/* the first statement at or after this node that is not empty. An empty
+ statement ("IF X THEN" with nothing after it, or a stray colon) is a NULL in
+ its list and does nothing. */
+static list_t *skip_empty_statements(list_t *node)
+{
+  while (node != NULL && node->data == NULL)
+    node = lst_next(node);
+  return node;
+}
+
 /* the statement that runs after this one when nothing jumps. The statements
  after a THEN are kept in their own list, which ends in NULL, so when we fall
  off the end of one we carry on after its IF. */
@@ -2636,9 +2646,12 @@ static list_t *next_in_flow(list_t *statement)
 {
   while (statement != NULL) {
     list_t *next = lst_next(statement);
+    statement_t *ps = statement->data;
+    // an empty statement in a THEN list cannot point back at its IF, so step over it
+    if (ps != NULL && ps->then_parent != NULL)
+      next = skip_empty_statements(next);
     if (next != NULL)
       return next;
-    statement_t *ps = statement->data;
     if (ps == NULL || ps->then_parent == NULL)
       return NULL;
     statement = ps->then_parent;
@@ -2654,7 +2667,8 @@ static void link_then_statements(list_t *statement_list)
     if (ps == NULL || ps->type != IF || ps->parms._if.then_expression == NULL)
       continue;
     for (list_t *then_node = ps->parms._if.then_expression; then_node != NULL; then_node = lst_next(then_node))
-      ((statement_t *)then_node->data)->then_parent = node;
+      if (then_node->data != NULL)
+        ((statement_t *)then_node->data)->then_parent = node;
     link_then_statements(ps->parms._if.then_expression);
   }
 }
@@ -3983,7 +3997,10 @@ static void perform_statement(list_t *statement_entry)
             // the statements after THEN run in the normal way, so a GOTO, GOSUB or
             // RETURN among them takes effect at once. When the list runs out,
             // next_in_flow continues after the IF.
-            interpreter_state.next_statement = statement->parms._if.then_expression;
+            // if nothing but empty statements follow the THEN, carry on after the IF
+            list_t *first_then = skip_empty_statements(statement->parms._if.then_expression);
+            if (first_then != NULL)
+              interpreter_state.next_statement = first_then;
           } else {
             // if the THEN is not an expression, jump to that line
             interpreter_state.next_statement = find_line(statement->parms._if.then_linenumber);
