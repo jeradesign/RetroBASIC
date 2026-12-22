@@ -50,8 +50,18 @@ for bas in tests/cases/*.bas; do
     fi
 
     # the interpreter reports errors on stderr and still exits 0, so a matching
-    # stdout alone does not mean the program ran cleanly
-    if [ -s "$err" ]; then
+    # stdout alone does not mean the program ran cleanly; a test that expects
+    # an error gives it in tests/cases/*.stderr
+    experr="tests/cases/$name.stderr"
+    if [ -f "$experr" ]; then
+        if ! tr -d '\r' < "$err" | diff -u --label expected-stderr --label stderr "$experr" - >"$workdir/errdiff"; then
+            echo "FAIL $name (stderr mismatch)"
+            cat "$workdir/errdiff"
+            fail=$((fail + 1))
+            rm -rf "$workdir"
+            continue
+        fi
+    elif [ -s "$err" ]; then
         echo "FAIL $name (unexpected stderr)"
         cat "$err"
         fail=$((fail + 1))
