@@ -163,6 +163,7 @@ static expression_t *make_operator(int arity, int o)
 %token SYS
 %token VARLIST
 %token PAUSE
+%token WIDTH
 %token PRESERVE
 %token SLEEP /* BASIC-PLUS variation */
 %token RESTORE
@@ -1071,6 +1072,13 @@ statement:
   {
     statement_t *new = make_statement(OPTION);
     new->parms.generic.generic_parameter = $3;
+    $$ = new;
+  }
+  |
+  WIDTH expression
+  {
+    statement_t *new = make_statement(WIDTH);
+    new->parms.generic.generic_parameter = $2;
     $$ = new;
   }
   |
