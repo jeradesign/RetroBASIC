@@ -246,6 +246,7 @@ static const char *function_token_name(int opcode)
     case TAB: return "TAB";
     case POS: return "POS";
     case USR: return "USR";
+    case INP: return "INP";
     case LIN: return "LIN";
     case UBOUND: return "UBOUND";
     case LBOUND: return "LBOUND";
@@ -646,6 +647,10 @@ static char *statement_to_string(statement_t *statement)
         sb_append(&sb, " ");
         append_expression(&sb, statement->parms.generic.generic_parameter, 0);
       }
+      break;
+    case NULLS:
+      sb_append(&sb, "NULL ");
+      append_expression(&sb, statement->parms.generic.generic_parameter, 0);
       break;
     case POKE:
       sb_append(&sb, "POKE ");

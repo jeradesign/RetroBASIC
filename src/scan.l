@@ -95,6 +95,7 @@ NEW       { return NEW; }   // also CLEAR (sometimes with options), ERASE and SC
 OF        { return OF; }
 ON        { return ON; }
 POKE      { return POKE; }
+NULL      { return NULLS; }   // MS BASIC, nulls after each line; ignored
 PRINT     { return PRINT; }
 \?        { return PRINT; }  /* ? is an alias for PRINT in many BASIC dialects */
 READ      { return READ; }
@@ -187,6 +188,7 @@ FRE       { return FRE; }
 TAB       { return TAB; }   // also a statement in Integer BASIC
 SPC       { return SPC; }
 SPA       { return SPC; }   // from HP, same as SPC
+INP       { return INP; }   // MS BASIC, read an I/O port; always 0
 PEEK      { return PEEK; }  // also EXAM (North Star) and FETCH (Digital Group Opus)
 POS       { return POS; }   // COUNT in Atom
 USR       { return USR; }

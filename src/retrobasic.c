@@ -1817,6 +1817,7 @@ value_t evaluate_expression(const expression_t *expression)
             }
             result.number = atof(parameters[0].string);
             break;
+          case INP:
           case PEEK:
             // always return zero
             result.number = 0;
@@ -5080,6 +5081,7 @@ EXIT_MAT_INPUT:
       } // pause
         break;
         
+      case NULLS:
       case POKE:
         // do nothing
         break;
