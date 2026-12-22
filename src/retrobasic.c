@@ -971,16 +971,22 @@ static char* strtostr(char* restrict line, char** restrict end)
   
   // see if the first character is a quote
   bool inQuotes = false;
+  bool quoted = false;
   if (*start == '"') {
     inQuotes = true;
+    quoted = true;
     start++; // skip over it
   }
   
   // find the terminator: a comma outside quotes, a line end, or the end of the string
   char *stop = start;
+  char *close = NULL; // the quote that closes a quoted item
   while (*stop != 0 && *stop != '\r' && *stop != '\n') {
-    if (*stop == '"')
+    if (*stop == '"') {
+      if (quoted && close == NULL)
+        close = stop;
       inQuotes = false;
+    }
     else if (!inQuotes && *stop == ',')
       break;
     stop++;
@@ -989,10 +995,14 @@ static char* strtostr(char* restrict line, char** restrict end)
   // the next item starts after the comma or line end, if there is one
   *end = (*stop != 0) ? stop + 1 : stop;
   
-  // eat any trailing whitespace and/or the closing quote
+  // a quoted item is everything between its quotes, spaces included, as in
+  // MS BASIC; otherwise eat any trailing whitespace and/or stray quote
   char *last = stop;
-  while (last > start && (isspace(last[-1]) || last[-1] == '"'))
-    last--;
+  if (close != NULL)
+    last = close;
+  else
+    while (last > start && (isspace(last[-1]) || last[-1] == '"'))
+      last--;
   
   // make a substring, null-terminated
   size_t len = (size_t)(last - start);
