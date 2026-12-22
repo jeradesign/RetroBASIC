@@ -1796,6 +1796,7 @@ fn_1:
   INT  { $$ = INT; } |
   LCASE  { $$ = LCASE; } |
   LEN  { $$ = LEN; } |
+  ASC  { $$ = ASC; } |
   LIN  { $$ = LIN; } |
   LOG  { $$ = LOG; } |
   OCT  { $$ = OCT; } |
