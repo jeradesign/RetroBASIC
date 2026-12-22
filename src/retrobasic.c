@@ -5174,10 +5174,14 @@ EXIT_MAT_INPUT:
 					free(values);
 					format_free(fmt);
 					
-					// Handle carriage control - check for suppression flags
-					// For now, always add newline unless the format ended with + or -
-					fprintf(fp, "\n");
-					interpreter_state.cursor_column = 0;
+					// Handle carriage control: as in a plain PRINT, a trailing ; or ,
+					// after the last value holds the cursor, PRINT USING "##";X;
+					list_t *last_item = lst_last_node(statement->parms.print.item_list);
+					printitem_t *last_pp = last_item ? (printitem_t *)last_item->data : NULL;
+					if (last_pp == NULL || last_pp->separator == 0) {
+						fprintf(fp, "\n");
+						interpreter_state.cursor_column = 0;
+					}
 				}
 				// No format string, use traditional PRINT behavior
 				else {

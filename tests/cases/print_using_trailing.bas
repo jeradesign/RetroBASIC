@@ -1,0 +1,9 @@
+10 X=7:S=12
+20 PRINT "Sum =";:PRINT USING"##";S;
+30 PRINT ", Points =";:PRINT USING"###";X
+40 PRINT USING"###";1;
+50 PRINT ") done"
+60 PRINT USING"##";5,
+70 PRINT "X"
+80 PRINT USING"##";9
+90 PRINT "end"
