@@ -32,6 +32,7 @@ Boston, MA 02111-1307, USA.  */
 #include "retrobasic.h"
 #include "strng.h"
 #include "parse.h"
+#include <ctype.h>
 
 #if defined(WIN32) || defined(_WIN32)
 #include <io.h>
@@ -40,11 +41,53 @@ int _isatty(int fd);
 #define isatty _isatty
 #endif
 
+/* the keywords a long name is checked against, as Microsoft's tokenizer
+   finds a keyword anywhere in a line: "NEXTJ" is NEXT J and "WORD" is W OR D.
+   Names with a $ are only keywords with it. The list also holds words
+   that only some dialect branches scan as keywords, such as NULL. */
+static const char *long_name_keywords[] = {
+  "ABS", "ACS", "ADR", "AND", "ASC", "ASCII", "ASN", "ASSIGN", "ATN", "BASE",
+  "BIN", "BIN$", "BREAK", "BYE", "CALL", "CHAIN", "CHANGE", "CHR$", "CLEAR",
+  "CLK", "CLK$", "CLOG", "CLOSE", "CLR", "CLS", "CMD", "COM", "COMMON",
+  "CON", "CONT", "CONVERT", "COS", "COSH", "CSH", "DAT$", "DATA", "DEF",
+  "DEFDBL", "DEFINT", "DEFSNG", "DEFSTR", "DET", "DIM", "DISPOSE", "DIV",
+  "ELSE", "END", "ENTER", "EOF", "EQV", "ERL", "ERN", "ERR", "ERR$", "ERROR",
+  "EXEC", "EXIT", "EXP", "FIX", "FN", "FOR", "FRAC", "FRE", "GET", "GOSUB",
+  "GOTO", "HEX", "HEX$", "IDN", "IF", "IMP", "INDEX", "INKEY$", "INP",
+  "INPUT", "INSTR", "INT", "INV", "LABEL", "LBOUND", "LCASE$", "LEFT$",
+  "LEN", "LET", "LIN", "LINPUT", "LIST", "LN", "LOAD", "LOG", "LPRINT",
+  "MAT", "MAX", "MID$", "MIN", "MOD", "NEW", "NEXT", "NOT", "NUL$", "NULL",
+  "NUM", "OCT", "OCT$", "OF", "ON", "OPEN", "OPTION", "OR", "PAUSE", "PEEK",
+  "PI", "POKE", "POP", "POS", "PRESERVE", "PRINT", "PUT", "RAISE",
+  "RANDOMIZE", "READ", "REDIM", "REM", "REPEAT$", "RESTORE", "RESUME",
+  "RETURN", "RIGHT$", "RND", "ROUND", "RUN", "SAVE", "SEG$", "SGN", "SIN",
+  "SINH", "SNH", "SPA", "SPACE$", "SPC", "SQR", "SST", "STATUS", "STEP",
+  "STOP", "STR$", "STRING$", "SUBSTR$", "SUBSTRING$", "SYS",
+  "SYSTEM", "TAB", "TAN", "TANH", "THEN", "TI", "TI$", "TIME", "TIME$",
+  "TIMER", "TNH", "TO", "TRAP", "TRN", "UBOUND", "UCASE$", "USING", "USR",
+  "VAL", "VARLIST", "WIDTH", "XOR", "ZER", NULL };
+
+/* where the first keyword in a long name starts, or -1 */
+static int long_name_keyword(const char *text, int len)
+{
+  for (int i = 0; i < len; i++)
+    for (int w = 0; long_name_keywords[w]; w++) {
+      const char *k = long_name_keywords[w];
+      int n = 0;
+      while (k[n] && i + n < len && toupper((unsigned char)text[i + n]) == k[n])
+        n++;
+      if (k[n] == '\0')
+        return i;
+    }
+  return -1;
+}
+
 %}
 
 %option noyywrap
 %option caseless
 %option yylineno
+%option reject
  //%option nodefault
 
 %x DATA_STATEMENT
@@ -317,6 +360,29 @@ NUM       { return NUM; }  // number of items type in a single INPUT, or VAL in 
     replace the ? with a * for multi-char variables */
 [A-Za-z@][A-Za-z0-9_]?[\$%\!#]? {
             yylval.s = str_new(yytext);
+            return VARIABLE_NAME;
+          }
+
+ /* longer names: Microsoft BASIC allows them but only the first two
+    characters count, so DXY is the same variable as DX. The name ends where
+    a keyword starts, as in "XYTO5" (XY TO 5); one that starts the text, as
+    in "NEXTJ", is given back to the keyword rules. */
+[A-Za-z@][A-Za-z0-9_][A-Za-z0-9_]+[\$%\!#]? {
+            int k = long_name_keyword(yytext, yyleng);
+            char name[4];
+            int n = 2;
+            if (k == 0)
+              REJECT;
+            if (k > 0) {
+              yyless(k);
+              if (k < 2)
+                n = k;
+            }
+            memcpy(name, yytext, n);
+            if (k < 0 && strchr("$%!#", yytext[yyleng - 1]))
+              name[n++] = yytext[yyleng - 1];
+            name[n] = '\0';
+            yylval.s = str_new(name);
             return VARIABLE_NAME;
           }
 
