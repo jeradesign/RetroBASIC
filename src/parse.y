@@ -89,6 +89,7 @@ static expression_t *make_operator(int arity, int o)
 %type <i> printsep binary_op comparison_op e2op term unary_op fn_0 fn_1 fn_2 fn_x
 %type <expression> expression expression0 expression1 expression2 expression3 expression4 function factor
 %type <statement> statement
+%type <statement> else_part
 %type <variable> variable user_function
 
  /* make sure STRING is before the numbers, so you can test all numbers as > STRING */
@@ -262,6 +263,7 @@ static expression_t *make_operator(int arity, int o)
 %token MATFIL /* fill an array with a value */
 
 %token NUM  /* introduced in Dartmouth for MAT INPUT, but we use it more generally */
+%token ELSE /* MS IF ... THEN ... ELSE */
 
 %%
 
@@ -284,6 +286,22 @@ line:
   NUMBER { errline = $1; } statements
   {
     interpreter_state.lines[(int)$1] = $3;
+  }
+  ;
+
+else_part:
+  ELSE NUMBER
+  {
+    statement_t *new = make_statement(IF);
+    new->parms._if.else_linenumber = $2;
+    $$ = new;
+  }
+  |
+  ELSE statements
+  {
+    statement_t *new = make_statement(IF);
+    new->parms._if.else_expression = $2;
+    $$ = new;
   }
   ;
 
@@ -727,6 +745,24 @@ statement:
   IF expression THEN statements // yes, statement**s**, they all run or don't run as a group in MS
   {
     statement_t *new = make_statement(IF);
+    new->parms._if.condition = $2;
+    new->parms._if.then_expression = $4;
+    new->parms._if.then_linenumber = 0;
+    $$ = new;
+  }
+  |
+  IF expression THEN NUMBER else_part // MS-style ELSE: the rest of the line runs when the test fails
+  {
+    statement_t *new = $5;
+    new->parms._if.condition = $2;
+    new->parms._if.then_expression = NULL;
+    new->parms._if.then_linenumber = $4;
+    $$ = new;
+  }
+  |
+  IF expression THEN statements else_part
+  {
+    statement_t *new = $5;
     new->parms._if.condition = $2;
     new->parms._if.then_expression = $4;
     new->parms._if.then_linenumber = 0;

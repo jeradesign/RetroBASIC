@@ -597,6 +597,20 @@ static char *statement_to_string(statement_t *statement)
       } else {
         sb_append_fmt(&sb, "%d", statement->parms._if.then_linenumber);
       }
+      if (statement->parms._if.else_expression) {
+        sb_append(&sb, " ELSE ");
+        bool first = true;
+        for (list_t *item = lst_first_node(statement->parms._if.else_expression); item != NULL; item = lst_next(item)) {
+          if (!first)
+            sb_append(&sb, ": ");
+          char *child = statement_to_string(item->data);
+          sb_append(&sb, child);
+          free(child);
+          first = false;
+        }
+      } else if (statement->parms._if.else_linenumber) {
+        sb_append_fmt(&sb, " ELSE %d", statement->parms._if.else_linenumber);
+      }
       break;
     case LABEL:
       sb_append(&sb, "LABEL ");
