@@ -2670,7 +2670,8 @@ static void link_then_statements(list_t *statement_list)
       if (then_node->data != NULL)
         ((statement_t *)then_node->data)->then_parent = node;
     for (list_t *else_node = ps->parms._if.else_expression; else_node != NULL; else_node = lst_next(else_node))
-      ((statement_t *)else_node->data)->then_parent = node;
+      if (else_node->data != NULL)
+        ((statement_t *)else_node->data)->then_parent = node;
     link_then_statements(ps->parms._if.then_expression);
     link_then_statements(ps->parms._if.else_expression);
   }
@@ -4010,7 +4011,9 @@ static void perform_statement(list_t *statement_entry)
           }
         } else if (statement->parms._if.else_expression) {
           // ELSE statements run like THEN statements, then carry on after the IF
-          interpreter_state.next_statement = statement->parms._if.else_expression;
+          list_t *first_else = skip_empty_statements(statement->parms._if.else_expression);
+          if (first_else != NULL)
+            interpreter_state.next_statement = first_else;
         } else if (statement->parms._if.else_linenumber) {
           interpreter_state.next_statement = find_line(statement->parms._if.else_linenumber);
         }
