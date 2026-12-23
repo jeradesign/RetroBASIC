@@ -119,6 +119,7 @@ PUT       { return PUT; }
 OPTION    { return OPTION; }
 BASE      { return BASE; }
 RANDOMIZE { return RANDOMIZE; }
+RANDOM    { return RANDOMIZE; } // DEC BASIC-PLUS spells it RANDOM
 TIMER     { return RANDOMIZE; } // this returns the RANDOMIZE token instead of making a new one
 SYS       { return SYS; }     // same as CALL
 SYSTEM    { return SYS; }     // same as CALL
