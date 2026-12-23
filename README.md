@@ -89,6 +89,7 @@ Command-line options include:
 `--print_statistics`, `-p`: send a selection of statistics to the console  
 `--write_statistics`, `-w`: write the statistics to the named file in a machine readable format  
 `--dartmouth-loops`, `-l`: skip FOR loop body if bounds are exhausted (Dartmouth behavior), default is to execute once (MS-BASIC behavior)  
+`--zero-divide-warns`, `-z`: on division by zero, print a warning and go on with the largest number, signed like the dividend (MS-BASIC behavior); the default is to stop with an error. An error trap still gets the error  
 
 If you wish to use RetroBASIC to simply check syntax or collect statistics, use the `-n` and `-p` switches.
 

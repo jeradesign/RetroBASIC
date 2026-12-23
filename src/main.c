@@ -43,13 +43,13 @@ static void sigint_handler(int sig)
 /* usage short form, just a list of the switches */
 static void print_usage(char *argv[])
 {
-  printf("Usage: %s [-hvsngutl] [-a number] [-r seed] [-p | -w stats_file] [-o output_file] [-i input_file] [FILE]\n", argv[0]);
+  printf("Usage: %s [-hvsngutlz] [-a number] [-r seed] [-p | -w stats_file] [-o output_file] [-i input_file] [FILE]\n", argv[0]);
 }
 
 /* full usage notes, both for the user and for documenting the code below */
 static void print_help(char *argv[])
 {
-  printf("Usage: retrobasic [-hvsngutl] [-a number] [-tabs spaces] [-r seed] [-p | -w stats_file] [-o output_file] [-i input_file] [FILE]\n");
+  printf("Usage: retrobasic [-hvsngutlz] [-a number] [-tabs spaces] [-r seed] [-p | -w stats_file] [-o output_file] [-i input_file] [FILE]\n");
   puts("\nOptions:");
   puts("  -h, --help: print this description");
   puts("  -v, --version: print version info");
@@ -67,6 +67,7 @@ static void print_help(char *argv[])
   puts("  -i, --input-file: redirect INPUT and GET from the named file");
   puts("      --prompt: set the interactive prompt string (default is >)");
   puts("  -l, --dartmouth-loops: skip FOR loop body if bounds are exhausted (Dartmouth behavior)");
+  puts("  -z, --zero-divide-warns: on division by zero, warn and go on with the largest number (MS-BASIC behavior)");
 }
 
 static struct option program_options[] =
@@ -87,6 +88,7 @@ static struct option program_options[] =
   {"prompt", required_argument, NULL, 501},
   {"no-run", no_argument, NULL, 'n'},
   {"dartmouth-loops", no_argument, NULL, 'l'},
+  {"zero-divide-warns", no_argument, NULL, 'z'},
   {0, 0, 0, 0}
 };
 
@@ -107,7 +109,7 @@ void parse_options(int argc, char *argv[])
   
   while (1) {
     // eat an option and exit if we're done
-    int c = getopt_long(argc, argv, "hvuta:r:i:o:w:spnl", program_options, &option_index); // should match the items above, but with flag-setters excluded
+    int c = getopt_long(argc, argv, "hvuta:r:i:o:w:spnlz", program_options, &option_index); // should match the items above, but with flag-setters excluded
     if (c == -1) break;
     
     switch (c) {
@@ -195,6 +197,10 @@ void parse_options(int argc, char *argv[])
         
       case 'l':
         dartmouth_loops = true;
+        break;
+        
+      case 'z':
+        zero_divide_warns = true;
         break;
         
       default:

@@ -76,6 +76,7 @@ bool string_slicing = false;					// are references like A$(1,1) referring to an 
 bool goto_next_highest = false;				// if a branch targets an non-existant line, should we go to the next highest?
 bool ansi_on_boundaries = false;			// if the value for an ON statement <1 or >num entries, should it continue or error?
 bool ansi_tab_behaviour = false;			// if a TAB < current column, ANSI inserts a CR, MS does not
+bool zero_divide_warns = false;			// division by zero warns and goes on (MS-BASIC behavior)
 bool dartmouth_loops = false;				// skip FOR loop body if bounds are exhausted (Dartmouth behavior)
 
 char *source_file = "";
@@ -192,6 +193,19 @@ void handle_error(const int errnum, const char *message)
   // untrapped errors pause the interpreter instead of exiting the process
   interpreter_state.running_state = 0;
   return;
+}
+
+/* division by zero: an error, or with --zero-divide-warns, a warning and the
+   largest number, signed like the dividend, as Microsoft BASIC does. An error
+   trap still gets the error. Returns the value to use. */
+static double divide_by_zero(double a)
+{
+  if (!zero_divide_warns || interpreter_state.trap_line > 0) {
+    handle_error(ern_DIV_BY_ZERO, "Division by zero");
+    return a / 0.0;   // the value the statement used before this option existed
+  }
+  fprintf(stderr, "?%s at line %d (continuing with the largest number)\n", error_messages[ern_DIV_BY_ZERO], current_line());
+  return a < 0 ? -1.70141183e38 : 1.70141183e38;
 }
 
 /* Warning handler implementation, defined in errors.h. */
@@ -2044,8 +2058,9 @@ value_t evaluate_expression(const expression_t *expression)
             break;
           case '/':
             if (b == 0)
-              handle_error(ern_DIV_BY_ZERO, "Division by zero");
-            result = double_to_value(a / b);
+              result = double_to_value(divide_by_zero(a));
+            else
+              result = double_to_value(a / b);
             break;
           case '^':
             result = double_to_value(pow(a, b));
@@ -2088,19 +2103,25 @@ value_t evaluate_expression(const expression_t *expression)
             break;
           case MOD:
             if (b == 0)
-              handle_error(ern_DIV_BY_ZERO, "Division by zero");
-            // can't use C's mod operator, %, it only works on ints
-            result = double_to_value(a - (b * (int)(a / b)));
+              result = double_to_value(divide_by_zero(a));
+            else {
+              // can't use C's mod operator, %, it only works on ints
+              result = double_to_value(a - (b * (int)(a / b)));
+            }
             break;
           case MOD_INT:
             if (b == 0)
-              handle_error(ern_DIV_BY_ZERO, "Division by zero");
-            result = double_to_value((int)(a - (b * (int)(a / b))));
+              result = double_to_value(divide_by_zero(a));
+            else {
+              result = double_to_value((int)(a - (b * (int)(a / b))));
+            }
             break;
           case DIV:
             if (b == 0)
-              handle_error(ern_DIV_BY_ZERO, "Division by zero");
-            result = double_to_value((int)floor(a) / (int)floor(b));
+              result = double_to_value(divide_by_zero(a));
+            else {
+              result = double_to_value((int)floor(a) / (int)floor(b));
+            }
             break;
           case '=':
             if (parameters[0].type >= NUMBER)
