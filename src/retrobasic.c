@@ -1161,10 +1161,28 @@ static bool redim_matrix_to_matrix(variable_reference_t *destination_ref, variab
   list_t *destination_act_dimensions = lst_first_node(destination_store->actual_dimensions);
   
   // if the actual_dimensions is null, that means this is the first time this variable is being
-  // seen in the code. This can only occur in a matrix re-size. In that case, we set it up with
-  // the default 10 slots
+  // seen in the code. This can only occur in a matrix re-size. In that case, we set it up as
+  // an undimensioned array would be: 0 to 10 in each dimension, or larger if the MAT statement
+  // asks for more, with as many dimensions as its subscripts or the source have
   if (!destination_act_dimensions) {
-    lst_append(destination_act_dimensions, INT_TO_POINTER(11));
+    list_t *wanted = lst_first_node(source_ref->subscripts);
+    bool evaluate = (wanted != NULL);
+    if (!evaluate && source_store != NULL)
+      wanted = lst_first_node(source_store->actual_dimensions);
+    int slots = 1;
+    do {
+      int size = 10;
+      if (wanted != NULL) {
+        int asked = evaluate ? (int)evaluate_expression(wanted->data).number : POINTER_TO_INT(wanted->data);
+        if (asked > size)
+          size = asked;
+        wanted = lst_next(wanted);
+      }
+      destination_store->actual_dimensions = lst_append(destination_store->actual_dimensions, INT_TO_POINTER(size));
+      slots *= size + 1; // +1 for the 0th entry
+    } while (wanted != NULL);
+    destination_store->array = calloc(slots, sizeof(destination_store->value[0]));
+    destination_act_dimensions = lst_first_node(destination_store->actual_dimensions);
   }
   
   // ... which might make this redundant, but...
