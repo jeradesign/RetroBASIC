@@ -5289,29 +5289,32 @@ EXIT_MAT_INPUT:
         // I cannot find any examples of any (real) programs not using TIMER so I think
         // this is safe.
         //
-        // also note that if the user supplied an explicit seed via the -r parameter,
-        // it will override any RANDOMIZE value passed here.
+        // if the user supplied a seed with -r, the generator was seeded with it when the
+        // program started. RANDOMIZE then leaves it alone, so the run is repeatable and the
+        // sequence carries on. Reseeding here would restart the sequence on every call,
+        // and DEC programs often call RANDOMIZE before each RND.
+        if (random_seed != -1)
+          break;
 
-        // see if there was an -r parameter, and if so, use that value no matter what the
-        // statement's parameter is set to. this allows the user to override any RANDOMIZE
-        // call in the code, so they can test it without having to edit the program itself.
-        double seed = random_seed;
-
-        // if that was -1, check if there is a parameter here in the statement
-        if (seed == -1) {
-          if (statement->parms.generic.generic_parameter != NULL) {
-            value_t seed_value = evaluate_expression(statement->parms.generic.generic_parameter);
-            if (seed_value.type == NUMBER) {
-              seed = seed_value.number;
-            } else {
-              handle_error(ern_TYPE_MISMATCH, "RANDOMIZE being called with string value");
-              break;
-            }
+        double seed = -1;
+        if (statement->parms.generic.generic_parameter != NULL) {
+          value_t seed_value = evaluate_expression(statement->parms.generic.generic_parameter);
+          if (seed_value.type == NUMBER) {
+            seed = seed_value.number;
+          } else {
+            handle_error(ern_TYPE_MISMATCH, "RANDOMIZE being called with string value");
+            break;
           }
         }
 
-        // we should have a valid seed now, likely -1 but...
-        reseed_random(seed);
+        if (seed == -1) {
+          // a bare RANDOMIZE picks a seed from the clock. Mix in the generator's current
+          // state, or two calls in the same second would restart the same sequence.
+          srand((unsigned int)time(NULL) ^ ((unsigned int)getpid() << 8) ^ (unsigned int)rand());
+          (void)rand();
+        } else {
+          reseed_random(seed);
+        }
       }
         break;
 
