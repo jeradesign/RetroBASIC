@@ -77,6 +77,7 @@ bool goto_next_highest = false;				// if a branch targets an non-existant line, 
 bool ansi_on_boundaries = false;			// if the value for an ON statement <1 or >num entries, should it continue or error?
 bool ansi_tab_behaviour = false;			// if a TAB < current column, ANSI inserts a CR, MS does not
 bool dartmouth_loops = false;				// skip FOR loop body if bounds are exhausted (Dartmouth behavior)
+bool applesoft_mode = false;					// Applesoft: true is 1, and AND, OR and NOT are logical
 
 char *source_file = "";
 char *input_file = "";
@@ -132,12 +133,18 @@ static void free_variable_storage(variable_storage_t *storage);
 static void delete_functions(void);
 static void delete_lines(void);
 
-/* the value of a true comparison: -1 as in most BASICs, but 1 in HP's (string slicing) */
+/* true is 1, and AND, OR and NOT are logical, in HP's BASIC (string slicing) and Applesoft */
+static bool logical_truth(void)
+{
+  return string_slicing || applesoft_mode;
+}
+
+/* the value of a true comparison: -1 as in most BASICs, but 1 in HP's and Applesoft */
 static double truth(int condition)
 {
   if (!condition)
     return 0;
-  return string_slicing ? 1 : -1;
+  return logical_truth() ? 1 : -1;
 }
 static void clear_variables(void);
 static void clear_stack(void);
@@ -1592,8 +1599,8 @@ value_t evaluate_expression(const expression_t *expression)
             result.number = -a;
             break;
           case NOT:
-            // HP's NOT is logical, not bitwise
-            if (string_slicing)
+            // HP's and Applesoft's NOT is logical, not bitwise
+            if (logical_truth())
               result.number = truth(a == 0);
             else
               result.number = ~(int)a;
@@ -2152,14 +2159,14 @@ value_t evaluate_expression(const expression_t *expression)
 							result = double_to_value(truth(strcmp(parameters[0].string ? parameters[0].string : "", parameters[1].string ? parameters[1].string : "") != 0));
 						break;
           case AND:
-            // HP's AND and OR are logical, not bitwise
-            if (string_slicing)
+            // HP's and Applesoft's AND and OR are logical, not bitwise
+            if (logical_truth())
               result = double_to_value(truth(a != 0 && b != 0));
             else
               result = double_to_value((int)a & (int)b);
             break;
           case OR:
-            if (string_slicing)
+            if (logical_truth())
               result = double_to_value(truth(a != 0 || b != 0));
             else
               result = double_to_value((int)a | (int)b);
