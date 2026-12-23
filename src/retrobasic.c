@@ -1370,7 +1370,7 @@ value_t evaluate_expression(const expression_t *expression)
 			list_t *stack = NULL;
       variable_storage_t *storage;
       either_t *stored_val;
-      expression_t *original_parameter = original_definition->parameters->data; // pre-flight for the first time through
+      expression_t *original_parameter = original_definition->parameters ? original_definition->parameters->data : NULL; // pre-flight for the first time through
       int type = 0;
       for (list_t *param = expression->parms.variable->subscripts; param != NULL; param = lst_next(param)) {
         // retrieve the original value
@@ -1428,7 +1428,7 @@ value_t evaluate_expression(const expression_t *expression)
       
       // and then pop the values back off the stack into the globals
       variable_storage_t *temp_val;
-      original_parameter = original_definition->parameters->data; // pre-flight for the first time through
+      original_parameter = original_definition->parameters ? original_definition->parameters->data : NULL; // pre-flight for the first time through
       for (list_t *param = expression->parms.variable->subscripts; param != NULL; param = lst_next(param)) {
         // retrieve the original name and value
         either_t *global_val = variable_value(original_parameter->parms.variable, &type);

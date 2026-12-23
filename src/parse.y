@@ -1943,8 +1943,8 @@ factor:
   }
   ;
 
- /* user functions MUST have at least the empty parameter list
-    in Commodore BASIC, you can only have a single parameter,
+ /* user functions in Commodore BASIC MUST have at least the empty
+    parameter list, and you can only have a single parameter,
     BBC seems to allow three
   */
 user_function:
@@ -1955,6 +1955,16 @@ user_function:
     new->subscripts = $3;
     $$ = new;
     // do NOT insert it now, the variables are private and will be set up during the DEF
+  }
+  |
+  /* DEC BASIC-PLUS and MS BASIC-80 allow a function with no parameters,
+     DEF FNR=X*2, which is then called as plain FNR */
+  FUNCTION_NAME
+  {
+    variable_reference_t *new = calloc(1, sizeof(*new));
+    new->name = $1;
+    new->subscripts = NULL;
+    $$ = new;
   }
 
 variable:
