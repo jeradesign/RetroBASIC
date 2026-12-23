@@ -67,6 +67,7 @@ static void print_help(char *argv[])
   puts("  -i, --input-file: redirect INPUT and GET from the named file");
   puts("      --prompt: set the interactive prompt string (default is >)");
   puts("  -l, --dartmouth-loops: skip FOR loop body if bounds are exhausted (Dartmouth behavior)");
+  puts("      --trs80: RND(n) returns a whole number from 1 to n, and PRINT shows CHR$(192) to CHR$(255) as 0 to 63 spaces (TRS-80 Level II behavior)");
 }
 
 static struct option program_options[] =
@@ -87,6 +88,7 @@ static struct option program_options[] =
   {"prompt", required_argument, NULL, 501},
   {"no-run", no_argument, NULL, 'n'},
   {"dartmouth-loops", no_argument, NULL, 'l'},
+  {"trs80", no_argument, NULL, 510},
   {0, 0, 0, 0}
 };
 
@@ -195,6 +197,10 @@ void parse_options(int argc, char *argv[])
         
       case 'l':
         dartmouth_loops = true;
+        break;
+        
+      case 510:
+        trs80_mode = true;
         break;
         
       default:
