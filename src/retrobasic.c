@@ -130,6 +130,7 @@ static void delete_variables(void);
 static void delete_noncommon_variables(void);
 static void free_variable_storage(variable_storage_t *storage);
 static void delete_functions(void);
+static void declare_function_from_program(const char *name);
 static void delete_lines(void);
 static void clear_variables(void);
 static void clear_stack(void);
@@ -1349,6 +1350,12 @@ value_t evaluate_expression(const expression_t *expression)
       char *func_name = expression->parms.variable->name;
 			function_storage_t *original_definition;
 			original_definition = lst_data_with_key(interpreter_state.functions, func_name);
+      // Dartmouth and DEC BASICs treat DEF as a declaration that holds wherever
+      // it is in the program, so a function can be called before its DEF has run
+      if (original_definition == NULL) {
+        declare_function_from_program(func_name);
+        original_definition = lst_data_with_key(interpreter_state.functions, func_name);
+      }
       if (original_definition == NULL) {
         char buffer[80];
         snprintf(buffer, sizeof buffer, "User-defined function '%s' is being called but has not been defined", func_name);
@@ -5713,6 +5720,23 @@ static void delete_noncommon_variables(void)
   interpreter_state.variable_values = common_list;
 }
 
+/* find the DEF statement for the named function in the program and set it up,
+   as if the DEF had run */
+static void declare_function_from_program(const char *name)
+{
+  for (int i = 0; i < MAX_LINE_NUMBER; i++) {
+    // a line's list may run on into the lines after it; walking past the
+    // line repeats work, but this only runs when a function is missing
+    for (list_t *I = interpreter_state.lines[i]; I != NULL; I = lst_next(I)) {
+      statement_t *statement = I->data;
+      if (statement != NULL && statement->type == DEF
+          && strcmp(statement->parms.def.signature->name, name) == 0) {
+        function_expression(statement->parms.def.signature, statement->parms.def.formula);
+        return;
+      }
+    }
+  }
+}
 static void delete_functions(void) {
 	lst_free_everything(interpreter_state.functions);
 	interpreter_state.functions = NULL;
