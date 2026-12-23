@@ -5193,7 +5193,15 @@ EXIT_MAT_INPUT:
 						}
 						
 						// for each item in the list, look at the separator, if there is one
-						// and it's a comma, advance the cursor to the next tab column
+						// and it's a comma, advance the cursor to the next tab column.
+						// A comma with no item before it (PRINT ,X or "A",,"B") is an
+						// empty field: it moves a whole zone even from a zone's start
+						if (pp->separator == ',' && pp->expression == NULL
+								&& (lst_previous(I) == NULL || ((printitem_t *)lst_previous(I)->data)->expression == NULL)
+								&& interpreter_state.cursor_column % tab_columns == 0) {
+							fprintf(fp, " ");
+							interpreter_state.cursor_column++;
+						}
 						if (pp->separator == ',')
 							//FIXME: this should wrap at 80 columns
 							while (interpreter_state.cursor_column % tab_columns != 0) {
