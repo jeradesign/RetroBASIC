@@ -1717,6 +1717,13 @@ value_t evaluate_expression(const expression_t *expression)
             }
             result.number = cos(a);
             break;
+          case COT:
+            if (parameters[0].type == STRING) {
+              handle_error(ern_TYPE_MISMATCH, "COT requires numeric parameter");
+              break;
+            }
+            result.number = 1 / tan(a);
+            break;
           case COSH:
             if (parameters[0].type == STRING) {
               handle_error(ern_TYPE_MISMATCH, "COSH requires numeric parameter");

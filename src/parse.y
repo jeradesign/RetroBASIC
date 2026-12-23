@@ -262,6 +262,7 @@ static expression_t *make_operator(int arity, int o)
 %token MATFIL /* fill an array with a value */
 
 %token NUM  /* introduced in Dartmouth for MAT INPUT, but we use it more generally */
+%token COT  /* cotangent (Dartmouth, DEC) */
 
 %%
 
@@ -1790,6 +1791,7 @@ fn_1:
   CLOG { $$ = CLOG;} |
   COS  { $$ = COS; } |
   COSH { $$ = COSH; } |
+  COT  { $$ = COT; } |
   _EOF  { $$ = _EOF; } |
   EXP  { $$ = EXP; } |
   FIX  { $$ = FIX; } |
