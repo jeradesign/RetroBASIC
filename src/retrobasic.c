@@ -3956,9 +3956,10 @@ static void perform_statement(list_t *statement_entry)
             // if the THEN is not an expression, jump to that line
             interpreter_state.next_statement = find_line(statement->parms._if.then_linenumber);
           }
-        } else {
+        } else if (!statement->parms._if.continues) {
           // a false IF skips the rest of its line, as in MS, including any
-          // statements after "THEN linenumber:"
+          // statements after "THEN linenumber:". After a backslash (DEC) the
+          // next statement runs, so it is left as the next in the list
           interpreter_state.next_statement = statement->parms._if.next_line;
         }
       }
