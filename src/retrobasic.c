@@ -3328,6 +3328,12 @@ static void perform_statement(list_t *statement_entry)
       } // open
       break;
 
+      case BEEP:
+        // ring the terminal bell; like CHR$(7), but the column doesn't change
+        putchar('\a');
+        fflush(stdout);
+        break;
+
       case CLS:
 #if _WIN32
         system("cls");

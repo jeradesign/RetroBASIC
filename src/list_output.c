@@ -497,6 +497,9 @@ static char *statement_to_string(statement_t *statement)
     case CLEAR:
       sb_append(&sb, "CLEAR");
       break;
+    case BEEP:
+      sb_append(&sb, "BEEP");
+      break;
     case CLS:
       sb_append(&sb, "CLS");
       break;

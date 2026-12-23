@@ -152,6 +152,7 @@ static expression_t *make_operator(int arity, int o)
 
  /* some later additions and custom stuff */
 %token CALL
+%token BEEP
 %token CLS
 %token CMD
 %token OPTION
@@ -393,6 +394,12 @@ statement:
   {
     statement_t *new = make_statement(CLOSE);
     new->parms.generic.generic_parameter = $3;
+    $$ = new;
+  }
+  |
+  BEEP
+  {
+    statement_t *new = make_statement(BEEP);
     $$ = new;
   }
   |
