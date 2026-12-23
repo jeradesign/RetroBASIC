@@ -65,6 +65,16 @@ static expression_t *make_operator(int arity, int o)
   return new;
 }
 
+/* the variable that holds a multi-line function's result: it has the
+   function's own name, which no ordinary variable can have */
+static variable_reference_t *function_result_variable(char *name)
+{
+  variable_reference_t *new = calloc(1, sizeof(*new));
+  new->name = name;
+  insert_variable(new);
+  return new;
+}
+
  /************************************************************************/
 
 %}
@@ -111,6 +121,7 @@ static expression_t *make_operator(int arity, int o)
 %token COMMON
 %token REDIM
 %token END
+%token FNEND
 %token EXIT
 %token FOR
 %token GET
@@ -420,6 +431,40 @@ statement:
     statement_t *new = make_statement(DEF);
     new->parms.def.signature = $2;
     new->parms.def.formula = $4;
+    $$ = new;
+  }
+  |
+  DEF user_function
+  {
+    /* Dartmouth multi-line function: the body runs to FNEND */
+    statement_t *new = make_statement(DEF);
+    new->parms.def.signature = $2;
+    new->parms.def.formula = NULL;
+    $$ = new;
+  }
+  |
+  FNEND
+  {
+    statement_t *new = make_statement(FNEND);
+    $$ = new;
+  }
+  |
+  LET FUNCTION_NAME '=' expression
+  {
+    /* sets the result of a multi-line function */
+    statement_t *new = make_statement(LET);
+    new->let_explicit = true;
+    new->parms.let.variable = function_result_variable($2);
+    new->parms.let.expression = $4;
+    $$ = new;
+  }
+  |
+  FUNCTION_NAME '=' expression
+  {
+    statement_t *new = make_statement(LET);
+    new->let_explicit = false;
+    new->parms.let.variable = function_result_variable($1);
+    new->parms.let.expression = $3;
     $$ = new;
   }
   |

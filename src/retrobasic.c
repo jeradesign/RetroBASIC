@@ -96,7 +96,12 @@ typedef struct {
   int type;               /* NUMBER, STRING */
   list_t *parameters;     // parameters, if any, as variable_reference_t
   expression_t *formula;	// related formula
+  list_t *body;           // a multi-line function's DEF statement, or NULL
 } function_storage_t;
+
+/* how many multi-line functions are running, and whether FNEND was reached */
+static int function_depth = 0;
+static bool function_ended = false;
 
 /* forward declares */
 static bool slice_limits(const variable_reference_t *variable, const variable_storage_t *value, int *start, int* end);
@@ -131,6 +136,8 @@ static void delete_noncommon_variables(void);
 static void free_variable_storage(variable_storage_t *storage);
 static void delete_functions(void);
 static void declare_function_from_program(const char *name);
+static void declare_function(statement_t *def, list_t *def_entry);
+static list_t *statement_after_fnend(list_t *def_entry);
 static void delete_lines(void);
 static void clear_variables(void);
 static void clear_stack(void);
@@ -1293,6 +1300,66 @@ static bool redim_matrix_to_matrix(variable_reference_t *destination_ref, variab
 /**
  * Recursively evaluates an expression and returns a value_t with the result
  */
+/**
+ * Runs the body of a multi-line function, from the statement after its DEF
+ * to FNEND, and returns the value the body gave the function's name.
+ */
+static value_t run_multiline_function(function_storage_t *function, const char *name)
+{
+  value_t result;
+  result.type = function->type;
+  result.number = 0;
+  result.string = NULL;
+
+  // start the result at zero or the empty string
+  variable_storage_t *result_storage = lst_data_with_key(interpreter_state.variable_values, name);
+  if (result_storage != NULL && result_storage->value != NULL) {
+    if (result_storage->type == STRING)
+      result_storage->value->string = str_new("");
+    else
+      result_storage->value->number = 0;
+  }
+
+  // run the body with its own statement pointers, and put ours back after
+  list_t *saved_current = interpreter_state.current_statement;
+  list_t *saved_next = interpreter_state.next_statement;
+  bool saved_ended = function_ended;
+  function_depth++;
+  function_ended = false;
+
+  list_t *statement = lst_next(function->body);
+  while (statement != NULL) {
+    interpreter_state.current_statement = statement;
+    interpreter_state.next_statement = lst_next(statement);
+    perform_statement(statement);
+    if (function_ended || interpreter_state.error_num != 0 || interpreter_state.running_state == 0)
+      break;
+    statement = interpreter_state.next_statement;
+  }
+
+  function_depth--;
+  function_ended = saved_ended;
+  // leave the pointers alone if the body stopped the program, so the error
+  // or END reports where it happened
+  if (interpreter_state.error_num == 0 && interpreter_state.running_state != 0) {
+    interpreter_state.current_statement = saved_current;
+    interpreter_state.next_statement = saved_next;
+  }
+
+  result_storage = lst_data_with_key(interpreter_state.variable_values, name);
+  if (result_storage != NULL && result_storage->value != NULL) {
+    if (result.type == STRING)
+      result.string = result_storage->value->string;
+    else
+      result.number = result_storage->value->number;
+  }
+  if (result.type == STRING && result.string == NULL)
+    result.string = str_new("");
+  if (result.type != STRING)
+    result.type = NUMBER;
+  return result;
+}
+
 value_t evaluate_expression(const expression_t *expression)
 {
   value_t result;
@@ -1406,7 +1473,9 @@ value_t evaluate_expression(const expression_t *expression)
       if (assigned == count) {
         expression_t *p = NULL;
         p = function_expression(expression->parms.variable, p);
-        if (p == NULL) {
+        if (p == NULL && original_definition->body != NULL) {
+          result = run_multiline_function(original_definition, func_name);
+        } else if (p == NULL) {
           char buffer[80];
           snprintf(buffer, sizeof buffer, "User-defined function '%s' is being called but has not been defined", expression->parms.variable->name);
           handle_error(ern_DEF_UNKNOWN, buffer);
@@ -3322,7 +3391,28 @@ static void perform_statement(list_t *statement_entry)
         
       case DEF:
         // sets up a function in storage
-        function_expression(statement->parms.def.signature, statement->parms.def.formula);
+        declare_function(statement, statement_entry);
+        // a multi-line function's body only runs when it is called
+        if (statement->parms.def.formula == NULL) {
+          bool found = false;
+          for (list_t *I = lst_next(statement_entry); I != NULL; I = lst_next(I)) {
+            statement_t *s = I->data;
+            if (s != NULL && s->type == FNEND) {
+              found = true;
+              break;
+            }
+          }
+          if (!found)
+            handle_error(ern_DEF_UNKNOWN, "DEF without FNEND");
+          else
+            interpreter_state.next_statement = statement_after_fnend(statement_entry);
+        }
+        break;
+
+      case FNEND:
+        // ends a multi-line function; reached outside a call, it does nothing
+        if (function_depth > 0)
+          function_ended = true;
         break;
 
 			case DEFDBL:
@@ -5691,6 +5781,29 @@ static void delete_noncommon_variables(void)
 
 /* find the DEF statement for the named function in the program and set it up,
    as if the DEF had run */
+/* sets up the function a DEF statement defines; a multi-line DEF has no
+   formula, and its body runs from the statement after the DEF to FNEND */
+static void declare_function(statement_t *def, list_t *def_entry)
+{
+  function_expression(def->parms.def.signature, def->parms.def.formula);
+  if (def->parms.def.formula == NULL) {
+    function_storage_t *storage = lst_data_with_key(interpreter_state.functions, def->parms.def.signature->name);
+    if (storage != NULL)
+      storage->body = def_entry;
+  }
+}
+
+/* the statement after the FNEND that closes a multi-line DEF, or NULL */
+static list_t *statement_after_fnend(list_t *def_entry)
+{
+  for (list_t *I = lst_next(def_entry); I != NULL; I = lst_next(I)) {
+    statement_t *statement = I->data;
+    if (statement != NULL && statement->type == FNEND)
+      return lst_next(I);
+  }
+  return NULL;
+}
+
 static void declare_function_from_program(const char *name)
 {
   for (int i = 0; i < MAX_LINE_NUMBER; i++) {
@@ -5700,7 +5813,7 @@ static void declare_function_from_program(const char *name)
       statement_t *statement = I->data;
       if (statement != NULL && statement->type == DEF
           && strcmp(statement->parms.def.signature->name, name) == 0) {
-        function_expression(statement->parms.def.signature, statement->parms.def.formula);
+        declare_function(statement, I);
         return;
       }
     }
