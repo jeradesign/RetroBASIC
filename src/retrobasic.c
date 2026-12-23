@@ -5124,6 +5124,17 @@ EXIT_MAT_INPUT:
           }
         }
 				
+        // TRS-80 PRINT @: move the cursor to a spot on the 64 by 16 screen first
+        if (statement->parms.print.position) {
+          int position = (int)floor(evaluate_expression(statement->parms.print.position).number);
+          if (position < 0 || position > 1023) {
+            handle_error(ern_ILLEGAL_VALUE, "PRINT @ position must be 0 to 1023");
+          } else {
+            fprintf(fp, "\e[%d;%dH", position / 64 + 1, position % 64 + 1);
+            interpreter_state.cursor_column = position % 64;
+          }
+        }
+
 				// see if the list has a formatter, and set up the format string or set it to default
 				value_t format_string;
 				format_string.type = STRING;

@@ -201,6 +201,7 @@ typedef struct statement_struct {
     struct {
       expression_t *channel;
       expression_t *format;
+      expression_t *position; /* TRS-80 PRINT @, NULL if none */
       list_t *item_list;
     } print;
     list_t *read;

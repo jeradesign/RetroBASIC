@@ -262,6 +262,7 @@ static expression_t *make_operator(int arity, int o)
 %token MATFIL /* fill an array with a value */
 
 %token NUM  /* introduced in Dartmouth for MAT INPUT, but we use it more generally */
+%token PRINT_AT /* TRS-80 PRINT @ position, */
 
 %%
 
@@ -1106,6 +1107,15 @@ statement:
     statement_t *new = make_statement(PRINT);
     new->parms.print.format = NULL;
     new->parms.print.item_list = $2;
+    $$ = new;
+  }
+  |
+  PRINT_AT expression ',' printlist /* TRS-80: PRINT @ position, list */
+  {
+    statement_t *new = make_statement(PRINT);
+    new->parms.print.position = $2;
+    new->parms.print.format = NULL;
+    new->parms.print.item_list = $4;
     $$ = new;
   }
   |

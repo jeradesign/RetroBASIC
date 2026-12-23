@@ -96,6 +96,7 @@ OF        { return OF; }
 ON        { return ON; }
 POKE      { return POKE; }
 PRINT     { return PRINT; }
+PRINT[ \t]*@ { return PRINT_AT; } /* TRS-80 PRINT @ position */
 \?        { return PRINT; }  /* ? is an alias for PRINT in many BASIC dialects */
 READ      { return READ; }
 REDIM     { return REDIM; }
