@@ -67,6 +67,7 @@ static void print_help(char *argv[])
   puts("  -i, --input-file: redirect INPUT and GET from the named file");
   puts("      --prompt: set the interactive prompt string (default is >)");
   puts("  -l, --dartmouth-loops: skip FOR loop body if bounds are exhausted (Dartmouth behavior)");
+  puts("      --multiple-assignment: LET A=B=0 sets both A and B (Dartmouth, HP), not A to B=0");
 }
 
 static struct option program_options[] =
@@ -87,6 +88,7 @@ static struct option program_options[] =
   {"prompt", required_argument, NULL, 501},
   {"no-run", no_argument, NULL, 'n'},
   {"dartmouth-loops", no_argument, NULL, 'l'},
+  {"multiple-assignment", no_argument, NULL, 512},
   {0, 0, 0, 0}
 };
 
@@ -166,6 +168,10 @@ void parse_options(int argc, char *argv[])
         stats_file = optarg;
         break;
       
+      case 512:
+        multiple_assignment = true;
+        break;
+
       case 501:
         cli_prompt = optarg;
         break;

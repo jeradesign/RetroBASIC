@@ -77,6 +77,7 @@ bool goto_next_highest = false;				// if a branch targets an non-existant line, 
 bool ansi_on_boundaries = false;			// if the value for an ON statement <1 or >num entries, should it continue or error?
 bool ansi_tab_behaviour = false;			// if a TAB < current column, ANSI inserts a CR, MS does not
 bool dartmouth_loops = false;				// skip FOR loop body if bounds are exhausted (Dartmouth behavior)
+bool multiple_assignment = false;			// LET A=B=0 assigns to both, as in Dartmouth and HP BASIC
 
 char *source_file = "";
 char *input_file = "";
@@ -4360,9 +4361,10 @@ REDO_INPUT:
         int type = 0;
         value_t exp_val;
 
-        // in the HP dialect, A=B=C=0 assigns 0 to all three variables rather
-        // than storing the result of a comparison in A
-        if (string_slicing) {
+        // in the HP dialect, or with --multiple-assignment (Dartmouth),
+        // A=B=C=0 assigns 0 to all three variables rather than storing the
+        // result of a comparison in A
+        if (string_slicing || multiple_assignment) {
           expression_t *e = statement->parms.let.expression;
           list_t *targets = NULL;
           if (e->type == op && e->parms.op.opcode == '=' && e->parms.op.arity == 2 &&
