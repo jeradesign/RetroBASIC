@@ -1119,6 +1119,15 @@ statement:
     $$ = new;
   }
   |
+  PRINT_AT expression ';' printlist /* also written PRINT @ position; list */
+  {
+    statement_t *new = make_statement(PRINT);
+    new->parms.print.position = $2;
+    new->parms.print.format = NULL;
+    new->parms.print.item_list = $4;
+    $$ = new;
+  }
+  |
   PRINT HASH expression ',' printlist
   {
     statement_t *new = make_statement(PRINT_FILE);
