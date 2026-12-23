@@ -864,6 +864,37 @@ expression_t *function_expression(const variable_reference_t *function, expressi
 }
 
 /**
+ * Dartmouth BASIC's ASC takes a character or the ASCII name of one, not a
+ * string: ASC(A) is 65 and ASC(SOH) is 1. RetroBASIC parses such an
+ * argument as a numeric variable. Returns the code it names, or -1.
+ */
+static int dartmouth_asc_name(const expression_t *argument)
+{
+  static const char *names[] = {
+    "NUL", "SOH", "STX", "ETX", "EOT", "ENQ", "ACK", "BEL",
+    "BS", "HT", "LF", "VT", "FF", "CR", "SO", "SI",
+    "DLE", "DC1", "DC2", "DC3", "DC4", "NAK", "SYN", "ETB",
+    "CAN", "EM", "SUB", "ESC", "FS", "GS", "RS", "US"
+  };
+  if (argument == NULL || argument->type != variable || argument->parms.variable == NULL)
+    return -1;
+  const variable_reference_t *v = argument->parms.variable;
+  if (v->subscripts != NULL || v->name == NULL)
+    return -1;
+  const char *name = v->name;
+  if (strlen(name) == 1)
+    return (unsigned char)toupper((unsigned char)name[0]);
+  for (int i = 0; i < 32; i++)
+    if (strcasecmp(name, names[i]) == 0)
+      return i;
+  if (strcasecmp(name, "SP") == 0)
+    return 32;
+  if (strcasecmp(name, "DEL") == 0)
+    return 127;
+  return -1;
+}
+
+/**
  * Converts an either_t to a to a value_t by adding the type.
  *
  * @param e An either_t
@@ -1684,6 +1715,13 @@ value_t evaluate_expression(const expression_t *expression)
           case ASC:
             // character code of the first character; an empty string is an error
             if (parameters[0].type > STRING) {
+              // Dartmouth BASIC writes the character itself, ASC(A), or its
+              // ASCII name, ASC(SOH), so a plain numeric variable is read as that
+              int code = dartmouth_asc_name(expression->parms.op.p[0]);
+              if (code >= 0) {
+                result.number = code;
+                break;
+              }
               handle_error(ern_TYPE_MISMATCH, "ASC requires string parameter");
               result.number = 0;
               break;
