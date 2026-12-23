@@ -3277,28 +3277,34 @@ static void perform_statement(list_t *statement_entry)
 					for (int i = 1; i <= string_length; i++) {
 						array_store->array[i].number = (int)first_val->string[i - 1];
 					}
-					// and pad out the rest of the array with zeros to be safe
-					for (int i = string_length + 1; i < POINTER_TO_INT(array_store->actual_dimensions->data); i++) {
-						array_store->array[i].number = 0;
-					}
+					// the rest of the array is left alone, as in Dartmouth and DEC BASIC:
+					// programs such as BANNER fill the array in pieces with several CHANGEs
 				}
 				else {
 					// CONVERT ARRAY OF ASCII TO STRING
-					variable_storage_t *string_store;
-
-					// this one is a little easier, we can keep going until we see a zero
+					//
+					// the first slot holds the length; copy exactly that many characters,
+					// limited to the size of the array and of a string
 					char new_string[MAX_STRING_LEN];
-          int len = array_store->array[0].number;
-					for (int i = 1; i <= POINTER_TO_INT(array_store->actual_dimensions->data) && array_store->array[i].number != 0; i++) {
+					int len = (int)array_store->array[0].number;
+					int size = POINTER_TO_INT(array_store->actual_dimensions->data);
+					if (len < 0)
+						len = 0;
+					if (len > size)
+						len = size;
+					if (len > MAX_STRING_LEN - 1)
+						len = MAX_STRING_LEN - 1;
+					for (int i = 1; i <= len; i++)
 						new_string[i - 1] = (char)array_store->array[i].number;
-					}
-          // and then set the last char to 0
-          new_string[len] = 0;
+					new_string[len] = 0;
 					
-					// delete any old value in the string and copy in the new one
-					string_store = lst_data_with_key(interpreter_state.variable_values, statement->parms.change.var2->name);
-					free(string_store->value->string);
-					string_store->value->string = str_new(new_string);
+					// store it through variable_value, so that a subscripted target such
+					// as CHANGE G TO G$(X) sets that element and not the plain variable
+					int type_store = 0;
+					either_t *string_val = variable_value(statement->parms.change.var2, &type_store);
+					if (string_val->string)
+						free(string_val->string);
+					string_val->string = str_new(new_string);
 				}
 			}
 				break;
