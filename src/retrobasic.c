@@ -5432,8 +5432,11 @@ EXIT_MAT_INPUT:
             interpreter_state.next_statement = find_line(linenum);
         }
         
-        // in both cases, reset the error line and code
-        clear_error();
+        // in both cases, reset the error line and code, but leave the
+        // ON ERROR trap set, so a later error is trapped as well
+        interpreter_state.error_num = 0;
+        interpreter_state.error_line = 0;
+        interpreter_state.trapped_error_num = 0;
       }
         break;
 
