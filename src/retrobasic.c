@@ -992,8 +992,10 @@ static char* strtostr(char* restrict line, char** restrict end)
     stop++;
   }
   
-  // the next item starts after the comma or line end, if there is one
-  *end = (*stop != 0) ? stop + 1 : stop;
+  // the next item starts after the comma or line end; at the end of the
+  // string this is one past the terminator, as before, which tells the
+  // callers that the line has been used up
+  *end = stop + 1;
   
   // a quoted item is everything between its quotes, spaces included, as in
   // MS BASIC; otherwise eat any trailing whitespace and/or stray quote
@@ -4163,7 +4165,8 @@ REDO_INPUT:
         while (!done) {
           // try to parse one item from the line, if there is nothing left to parse, exit
           // loop over the results until we run out of input
-          while (end - buffer < len) {
+          // (an empty line is read once, as one empty item)
+          while (end - buffer < len || (len == 0 && end == buffer)) {
             // the next item might be a separator, skip those
             while (current_item) {
               if (((printitem_t *)current_item->data)->expression == NULL)
