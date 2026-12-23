@@ -306,9 +306,16 @@ NUM       { return NUM; }  // number of items type in a single INPUT, or VAL in 
             return NUMBER;
           }
 
- /* user defined functions */
-"FN"[A-Za-z@][A-Za-z0-9_]?[\$%\!#]? {
-            yylval.s = str_new(yytext);
+ /* user defined functions: Microsoft BASIC allows spaces after FN, as in
+    DEF FN A(X), and FN A is the same function as FNA, so drop them */
+"FN"[ \t]*[A-Za-z@][A-Za-z0-9_]?[\$%\!#]? {
+            char *name = str_new(yytext);
+            int j = 0;
+            for (int i = 0; name[i]; i++)
+              if (name[i] != ' ' && name[i] != '\t')
+                name[j++] = name[i];
+            name[j] = '\0';
+            yylval.s = name;
             return FUNCTION_NAME;
           }
 
