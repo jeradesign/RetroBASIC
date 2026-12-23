@@ -31,6 +31,7 @@ Boston, MA 02111-1307, USA.  */
 
 #include "retrobasic.h"
 #include "statistics.h"
+#include <ctype.h>
 
  /* used to track the line number being processed so
     that errors can report it */
@@ -48,6 +49,48 @@ static statement_t *make_statement(int t)
   statement_t *new = calloc(1, sizeof(*new));
   new->type = t;
   return new;
+}
+
+/* the type DEFSTR, DEFINT, DEFSNG or DEFDBL gave each starting letter, 0 if
+   none. They are applied as the program is read, so they cover the lines
+   after them; programs put them at the start */
+static int default_types[26];
+
+/* records the type for each letter or range of letters in a DEF list */
+static void set_default_types(list_t *letters, int type)
+{
+  for (list_t *item = lst_first_node(letters); item != NULL; item = lst_next(item)) {
+    const char *name = ((variable_reference_t *)item->data)->name;
+    const char *dash = strchr(name, '-');
+    int first = toupper((unsigned char)name[0]);
+    int last = dash ? toupper((unsigned char)dash[1]) : first;
+    for (int letter = first; letter <= last; letter++) {
+      if (letter >= 'A' && letter <= 'Z')
+        default_types[letter - 'A'] = type;
+    }
+  }
+}
+
+/* a name with no type suffix gets the suffix of its letter's DEF type, so
+   after DEFSTR F the names FA and FA$ are the same string variable */
+static char *default_typed_name(char *name)
+{
+  size_t length = strlen(name);
+  char last = name[length - 1];
+  int first = toupper((unsigned char)name[0]);
+  if (first < 'A' || first > 'Z' || last == '$' || last == '%' || last == '!' || last == '#')
+    return name;
+  char suffix;
+  switch (default_types[first - 'A']) {
+    case STRING: suffix = '$'; break;
+    case INTEGER: suffix = '%'; break;
+    default: return name; // single and double are both plain numbers here
+  }
+  char *typed = malloc(length + 2);
+  memcpy(typed, name, length);
+  typed[length] = suffix;
+  typed[length + 1] = '\0';
+  return typed;
 }
 
 static expression_t *make_expression(expression_type_t t)
@@ -85,11 +128,11 @@ static expression_t *make_operator(int arity, int o)
 }
 
 %type <l> program line statements
-%type <l> printlist exprlist varlist slicelist //assignlist
+%type <l> printlist exprlist varlist slicelist deflist //assignlist
 %type <i> printsep binary_op comparison_op e2op term unary_op fn_0 fn_1 fn_2 fn_x
 %type <expression> expression expression0 expression1 expression2 expression3 expression4 function factor
 %type <statement> statement
-%type <variable> variable user_function
+%type <variable> variable user_function defitem
 
  /* make sure STRING is before the numbers, so you can test all numbers as > STRING */
 %token <s> STRING
@@ -423,35 +466,39 @@ statement:
     $$ = new;
   }
   |
-  DEFDBL varlist
+  DEFDBL deflist
   {
     statement_t *new = make_statement(DEFSTR);
     new->parms.deftype.vars = $2;
     new->parms.deftype.type = DOUBLE;
+    set_default_types($2, DOUBLE);
     $$ = new;
   }
   |
-  DEFINT varlist
+  DEFINT deflist
   {
     statement_t *new = make_statement(DEFSTR);
     new->parms.deftype.vars = $2;
     new->parms.deftype.type = INTEGER;
+    set_default_types($2, INTEGER);
     $$ = new;
   }
   |
-  DEFSNG varlist
+  DEFSNG deflist
   {
     statement_t *new = make_statement(DEFSTR);
     new->parms.deftype.vars = $2;
     new->parms.deftype.type = SINGLE;
+    set_default_types($2, SINGLE);
     $$ = new;
   }
   |
-  DEFSTR varlist
+  DEFSTR deflist
   {
     statement_t *new = make_statement(DEFSTR);
     new->parms.deftype.vars = $2;
     new->parms.deftype.type = STRING;
+    set_default_types($2, STRING);
     $$ = new;
   }
   |
@@ -1957,11 +2004,42 @@ user_function:
     // do NOT insert it now, the variables are private and will be set up during the DEF
   }
 
+ /* the letters of DEFSTR, DEFINT, DEFSNG and DEFDBL: A,C or a range like A-Z.
+    Each is stored as a name for LIST, but not set up as a variable */
+deflist:
+  defitem
+  {
+    $$ = lst_append(NULL, $1);
+  }
+  |
+  deflist ',' defitem
+  {
+    $$ = lst_append($1, $3);
+  }
+  ;
+
+defitem:
+  VARIABLE_NAME
+  {
+    variable_reference_t *new = calloc(1, sizeof(*new));
+    new->name = $1;
+    $$ = new;
+  }
+  |
+  VARIABLE_NAME '-' VARIABLE_NAME
+  {
+    variable_reference_t *new = calloc(1, sizeof(*new));
+    new->name = malloc(strlen($1) + strlen($3) + 2);
+    sprintf(new->name, "%s-%s", $1, $3);
+    $$ = new;
+  }
+  ;
+
 variable:
   VARIABLE_NAME
   {
     variable_reference_t *new = malloc(sizeof(*new));
-    new->name = $1;
+    new->name = default_typed_name($1);
     new->subscripts = NULL;
     new->slicing = NULL;
     $$ = new;
@@ -1973,7 +2051,7 @@ variable:
   VARIABLE_NAME '(' exprlist ')'
   {
     variable_reference_t *new = malloc(sizeof(*new));
-    new->name = $1;
+    new->name = default_typed_name($1);
     new->subscripts = $3;
     new->slicing = NULL;
     $$ = new;
@@ -1985,7 +2063,7 @@ variable:
   VARIABLE_NAME '[' exprlist ']'
   {
     variable_reference_t *new = malloc(sizeof(*new));
-    new->name = $1;
+    new->name = default_typed_name($1);
     new->subscripts = $3;
     new->slicing = NULL;
     $$ = new;
@@ -2001,7 +2079,7 @@ variable:
     /* this is the ANSI-style slicing command */
     /* NOTE: this should only ever occur in non-HP dialects, so the []'s would never appear */
     variable_reference_t *new = malloc(sizeof(*new));
-    new->name = $1;
+    new->name = default_typed_name($1);
     new->subscripts = NULL;
     new->slicing = $3;
     $$ = new;
@@ -2013,7 +2091,7 @@ variable:
   {
     /* and this is ANSI slicing of an entry in a string array */
     variable_reference_t *new = malloc(sizeof(*new));
-    new->name = $1;
+    new->name = default_typed_name($1);
     new->subscripts = $3;
     new->slicing = $6;
     $$ = new;
