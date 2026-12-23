@@ -1821,6 +1821,17 @@ value_t evaluate_expression(const expression_t *expression)
             // always return zero
             result.number = 0;
             break;
+          case USR:
+            // calls a machine-language routine, and there is none here. act
+            // like one that returns at once, which leaves the argument as the
+            // result in Microsoft BASIC
+            if (parameters[0].type == STRING) {
+              handle_error(ern_TYPE_MISMATCH, "USR requires numeric parameter");
+              result.number = 0;
+              break;
+            }
+            result.number = parameters[0].number;
+            break;
           case POS:
             // this is the arity-1 version, which is a dummy expression
             // the arity-2 and -3 versions are aliases for INSTR
