@@ -65,6 +65,25 @@ static expression_t *make_operator(int arity, int o)
   return new;
 }
 
+/* A,B,C=E: assign E to the first variable, then copy the first to the rest,
+   so E is evaluated once */
+static list_t *multiple_assignment(variable_reference_t *first, list_t *rest, expression_t *value)
+{
+  statement_t *let = make_statement(LET);
+  let->parms.let.variable = first;
+  let->parms.let.expression = value;
+  list_t *group = lst_prepend(NULL, let);
+  for (list_t *I = rest; I != NULL; I = lst_next(I)) {
+    expression_t *copy = make_expression(variable);
+    copy->parms.variable = first;
+    statement_t *more = make_statement(LET);
+    more->parms.let.variable = I->data;
+    more->parms.let.expression = copy;
+    group = lst_append(group, more);
+  }
+  return group;
+}
+
  /************************************************************************/
 
 %}
@@ -314,6 +333,8 @@ statements:
   }
   ;
 
+/* BASIC-PLUS multiple assignment, A,B,C=E or LET A,B,C=E, is also
+   read as a group of statements: A=E, then B=A and C=A */
 /* one statement, or the statements a BASIC-PLUS modifier expands it to:
    S FOR I=A TO B [STEP C] runs S once for each I, the same as
    FOR I=A TO B [STEP C] : S : NEXT I */
@@ -321,6 +342,16 @@ stmtgroup:
   statement
   {
     $$ = lst_prepend(NULL, $1);
+  }
+  |
+  variable ',' varlist '=' expression
+  {
+    $$ = multiple_assignment($1, $3, $5);
+  }
+  |
+  LET variable ',' varlist '=' expression
+  {
+    $$ = multiple_assignment($2, $4, $6);
   }
   |
   statement FOR variable '=' expression TO expression
