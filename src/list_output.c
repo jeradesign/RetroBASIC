@@ -500,6 +500,30 @@ static char *statement_to_string(statement_t *statement)
     case CLS:
       sb_append(&sb, "CLS");
       break;
+    case HOME:
+      sb_append(&sb, "HOME");
+      break;
+    case TEXT_MODE:
+      sb_append(&sb, "TEXT");
+      break;
+    case INVERSE:
+      sb_append(&sb, "INVERSE");
+      break;
+    case NORMAL:
+      sb_append(&sb, "NORMAL");
+      break;
+    case FLASH:
+      sb_append(&sb, "FLASH");
+      break;
+    case HTAB:
+    case VTAB:
+      sb_append(&sb, statement->type == HTAB ? "HTAB " : "VTAB ");
+      append_expression(&sb, statement->parms.generic.generic_parameter, 0);
+      break;
+    case SPEED:
+      sb_append(&sb, "SPEED=");
+      append_expression(&sb, statement->parms.generic.generic_parameter, 0);
+      break;
     case CMD:
       sb_append(&sb, "CMD");
       break;
