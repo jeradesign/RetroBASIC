@@ -344,6 +344,20 @@ NUM       { return NUM; }  // number of items type in a single INPUT, or VAL in 
           }
 
 [^,:\n]* {
+            // with --data-comments, an apostrophe outside quotes starts a
+            // remark, as in Dartmouth BASIC: hand the rest of the line back
+            // to the normal scanner, which reads it as a ' remark
+            if (data_comments) {
+              char *apostrophe = strchr(yytext, '\'');
+              if (apostrophe != NULL) {
+                int item_length = (int)(apostrophe - yytext);
+                yyless(item_length);
+                BEGIN(INITIAL);
+                if (strspn(yytext, " \t") == (size_t)item_length)
+                  break; // only blanks before the remark, so no item here
+              }
+            }
+
             // eat any leading and trailing whitespace
             yytext = str_trim(yytext);
             

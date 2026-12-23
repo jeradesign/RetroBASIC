@@ -77,6 +77,7 @@ bool goto_next_highest = false;				// if a branch targets an non-existant line, 
 bool ansi_on_boundaries = false;			// if the value for an ON statement <1 or >num entries, should it continue or error?
 bool ansi_tab_behaviour = false;			// if a TAB < current column, ANSI inserts a CR, MS does not
 bool dartmouth_loops = false;				// skip FOR loop body if bounds are exhausted (Dartmouth behavior)
+bool data_comments = false;				// an apostrophe outside quotes in DATA starts a remark (Dartmouth behavior)
 
 char *source_file = "";
 char *input_file = "";
