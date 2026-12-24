@@ -193,34 +193,35 @@
      TIME = 409,
      TIME_STR = 410,
      CLK = 411,
-     HEX = 412,
-     OCT = 413,
-     BIN = 414,
-     HEXSTR = 415,
-     OCTSTR = 416,
-     BINSTR = 417,
-     UBOUND = 418,
-     LBOUND = 419,
-     LABEL = 420,
-     MAT = 421,
-     MATPRINT = 422,
-     MATINPUT = 423,
-     MATREAD = 424,
-     MATGET = 425,
-     MATPUT = 426,
-     MATZER = 427,
-     MATNUL = 428,
-     MATCON = 429,
-     MATIDN = 430,
-     MATTRN = 431,
-     MATINV = 432,
-     MATDET = 433,
-     MATADD = 434,
-     MATSUB = 435,
-     MATMUL = 436,
-     MATSCA = 437,
-     MATFIL = 438,
-     NUM = 439
+     TIM = 412,
+     HEX = 413,
+     OCT = 414,
+     BIN = 415,
+     HEXSTR = 416,
+     OCTSTR = 417,
+     BINSTR = 418,
+     UBOUND = 419,
+     LBOUND = 420,
+     LABEL = 421,
+     MAT = 422,
+     MATPRINT = 423,
+     MATINPUT = 424,
+     MATREAD = 425,
+     MATGET = 426,
+     MATPUT = 427,
+     MATZER = 428,
+     MATNUL = 429,
+     MATCON = 430,
+     MATIDN = 431,
+     MATTRN = 432,
+     MATINV = 433,
+     MATDET = 434,
+     MATADD = 435,
+     MATSUB = 436,
+     MATMUL = 437,
+     MATSCA = 438,
+     MATFIL = 439,
+     NUM = 440
    };
 #endif
 /* Tokens.  */
@@ -378,34 +379,35 @@
 #define TIME 409
 #define TIME_STR 410
 #define CLK 411
-#define HEX 412
-#define OCT 413
-#define BIN 414
-#define HEXSTR 415
-#define OCTSTR 416
-#define BINSTR 417
-#define UBOUND 418
-#define LBOUND 419
-#define LABEL 420
-#define MAT 421
-#define MATPRINT 422
-#define MATINPUT 423
-#define MATREAD 424
-#define MATGET 425
-#define MATPUT 426
-#define MATZER 427
-#define MATNUL 428
-#define MATCON 429
-#define MATIDN 430
-#define MATTRN 431
-#define MATINV 432
-#define MATDET 433
-#define MATADD 434
-#define MATSUB 435
-#define MATMUL 436
-#define MATSCA 437
-#define MATFIL 438
-#define NUM 439
+#define TIM 412
+#define HEX 413
+#define OCT 414
+#define BIN 415
+#define HEXSTR 416
+#define OCTSTR 417
+#define BINSTR 418
+#define UBOUND 419
+#define LBOUND 420
+#define LABEL 421
+#define MAT 422
+#define MATPRINT 423
+#define MATINPUT 424
+#define MATREAD 425
+#define MATGET 426
+#define MATPUT 427
+#define MATZER 428
+#define MATNUL 429
+#define MATCON 430
+#define MATIDN 431
+#define MATTRN 432
+#define MATINV 433
+#define MATDET 434
+#define MATADD 435
+#define MATSUB 436
+#define MATMUL 437
+#define MATSCA 438
+#define MATFIL 439
+#define NUM 440
 
 
 
@@ -423,7 +425,7 @@ typedef union YYSTYPE
   variable_reference_t *variable;
 }
 /* Line 1529 of yacc.c.  */
-#line 427 "src/parse.tab.h"
+#line 429 "src/parse.tab.h"
 	YYSTYPE;
 # define yystype YYSTYPE /* obsolescent; will be withdrawn */
 # define YYSTYPE_IS_DECLARED 1

@@ -212,6 +212,7 @@ static const char *function_token_name(int opcode)
   switch (opcode) {
     case ABS: return "ABS";
     case SGN: return "SGN";
+    case TIM: return "TIM";
     case CLOG: return "CLOG";
     case EXP: return "EXP";
     case LOG: return "LOG";

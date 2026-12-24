@@ -230,6 +230,8 @@ static expression_t *make_operator(int arity, int o)
 %token TIME
 %token TIME_STR
 %token CLK
+ /* HP 2000 clock, TIM(0..3) */
+%token TIM
 
  /* hex, oct and binary strings */
 %token HEX OCT BIN
@@ -1807,6 +1809,7 @@ fn_1:
   SQR  { $$ = SQR; } |
   STR  { $$ = STR; } |
   TAB  { $$ = TAB; } |
+  TIM  { $$ = TIM; } |
   VAL  { $$ = VAL; } |
   UCASE  { $$ = UCASE; } |
   USR  { $$ = USR; } |
