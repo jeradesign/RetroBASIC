@@ -124,6 +124,7 @@ SYS       { return SYS; }     // same as CALL
 SYSTEM    { return SYS; }     // same as CALL
 VARLIST   { return VARLIST; }
 PAUSE     { return PAUSE; }
+SLEEP     { return SLEEP; }   // BASIC-PLUS and EduSystem, in seconds
 PRESERVE  { return PRESERVE; }
 POP       { return POP; }
 DISPOSE   { return POP; }     // same as POP
