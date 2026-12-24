@@ -659,8 +659,9 @@ either_t* variable_value(const variable_reference_t *variable, int *type)
         // evaluate the variable reference's index for a given dimension
         value_t this_index = evaluate_expression(variable_indexes->data);
         
-        // have to clamp that value
-        this_index.number = floor(this_index.number);
+        // have to clamp that value: HP BASIC (square-bracket subscripts)
+        // rounds it to the nearest integer, other BASICs truncate
+        this_index.number = string_slicing ? floor(this_index.number + 0.5) : floor(this_index.number);
 				
         // and get the originally defined size for that same dimension
 				// NOTE: this may or may not be the same as the DIM, see notes above
@@ -5099,6 +5100,15 @@ EXIT_MAT_INPUT:
         // if the value is not a number...
         if (val.type == STRING)
           handle_error(ern_TYPE_MISMATCH, "Index value for ON is a string");
+
+        // HP's GOTO/GOSUB ... OF rounds the index to the nearest integer, and
+        // ignores any index outside the list, below 1 included (Access BASIC
+        // manual, 22687-90001, page 2-9)
+        if (statement->type == OF) {
+          val.number = floor(val.number + 0.5);
+          if (val.number < 1)
+            break;
+        }
 
         // ON does an INT, and since a valid index is +ve, INT always rounds down...
         int n = (int)floor(val.number);
