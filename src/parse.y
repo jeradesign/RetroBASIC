@@ -283,7 +283,11 @@ line:
   // keep track of the line number as we parse so we can report offending lines
   NUMBER { errline = $1; } statements
   {
-    interpreter_state.lines[(int)$1] = $3;
+    // a larger number would write past the end of the lines array
+    if ($1 < 0 || $1 >= MAX_LINE_NUMBER)
+      fprintf(stderr, "Line number %g is out of range (0 to %d), line ignored\n", $1, MAX_LINE_NUMBER - 1);
+    else
+      interpreter_state.lines[(int)$1] = $3;
   }
   ;
 
