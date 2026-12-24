@@ -76,6 +76,7 @@ bool string_slicing = false;					// are references like A$(1,1) referring to an 
 bool goto_next_highest = false;				// if a branch targets an non-existant line, should we go to the next highest?
 bool ansi_on_boundaries = false;			// if the value for an ON statement <1 or >num entries, should it continue or error?
 bool ansi_tab_behaviour = false;			// if a TAB < current column, ANSI inserts a CR, MS does not
+bool separate_arrays = false;				// A(I) and A(I,J) are different arrays
 bool dartmouth_loops = false;				// skip FOR loop body if bounds are exhausted (Dartmouth behavior)
 
 char *source_file = "";

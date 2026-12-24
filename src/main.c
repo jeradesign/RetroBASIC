@@ -67,6 +67,7 @@ static void print_help(char *argv[])
   puts("  -i, --input-file: redirect INPUT and GET from the named file");
   puts("      --prompt: set the interactive prompt string (default is >)");
   puts("  -l, --dartmouth-loops: skip FOR loop body if bounds are exhausted (Dartmouth behavior)");
+  puts("      --separate-arrays: A(I) and A(I,J) are two different arrays");
 }
 
 static struct option program_options[] =
@@ -87,6 +88,7 @@ static struct option program_options[] =
   {"prompt", required_argument, NULL, 501},
   {"no-run", no_argument, NULL, 'n'},
   {"dartmouth-loops", no_argument, NULL, 'l'},
+  {"separate-arrays", no_argument, NULL, 502},
   {0, 0, 0, 0}
 };
 
@@ -195,6 +197,10 @@ void parse_options(int argc, char *argv[])
         
       case 'l':
         dartmouth_loops = true;
+        break;
+
+      case 502:
+        separate_arrays = true;
         break;
         
       default:
