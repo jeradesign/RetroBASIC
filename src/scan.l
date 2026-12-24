@@ -80,6 +80,7 @@ END       { return END; }
 FOR       { return FOR; }
 GO" "?SUB { return GOSUB; }
 GO" "?TO  { return GOTO; }
+GOT       { return GOTO; }    // three-letter abbreviation, as in WAR-2 (101 BASIC Computer Games)
 IF        { return IF; }
 INPUT     { return INPUT; }
 LINPUT    { return INPUT_LINE; }
@@ -96,6 +97,7 @@ OF        { return OF; }
 ON        { return ON; }
 POKE      { return POKE; }
 PRINT     { return PRINT; }
+PRI       { return PRINT; }   // three-letter abbreviation
 \?        { return PRINT; }  /* ? is an alias for PRINT in many BASIC dialects */
 READ      { return READ; }
 REDIM     { return REDIM; }
@@ -106,6 +108,7 @@ CONT      { return CONT; }
 STEP      { return STEP; }
 STOP      { return STOP; }
 THEN      { return THEN; }
+THE       { return THEN; }    // three-letter abbreviation
 TO        { return TO; }
 USING     { return USING; }
 
