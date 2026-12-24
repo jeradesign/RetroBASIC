@@ -216,7 +216,8 @@ typedef struct {
  * the appropriate parser (HP TimeShare, MS-BASIC-80, or QBasic).
  *
  * @param format_str The format string to parse
- * @param dialect_hint Suggested dialect (can be overridden by format detection)
+ * @param dialect_hint DIALECT_HP to parse as an HP IMAGE; any other value lets the
+ *                     format string decide
  * @return Allocated format_string_t on success, or NULL on parse error
  */
 format_string_t* format_parse(const char *format_str, format_dialect_t dialect_hint);

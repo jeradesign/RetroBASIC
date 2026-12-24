@@ -209,7 +209,8 @@ format_dialect_t format_detect_dialect(const char *format_str)
  * contains an array of format_spec_t entries that can be applied to values.
  *
  * @param format_str The format string to parse (e.g., "5D.2D" for HP)
- * @param dialect_hint Suggested dialect (can be overridden by format detection)
+ * @param dialect_hint DIALECT_HP to parse as an HP IMAGE; any other value lets the
+ *                     format string decide
  * @return Allocated format_string_t structure on success, NULL on parse error
  */
 format_string_t* format_parse(const char *format_str, format_dialect_t dialect_hint)
@@ -219,8 +220,9 @@ format_string_t* format_parse(const char *format_str, format_dialect_t dialect_h
         return NULL;
     }
     
-    /* Auto-detect if hint suggests default */
-    format_dialect_t dialect = format_detect_dialect(format_str);
+    /* An HP hint (the format came from an IMAGE line) is kept; otherwise the
+     * dialect is detected from the format string */
+    format_dialect_t dialect = dialect_hint == DIALECT_HP ? DIALECT_HP : format_detect_dialect(format_str);
     
     switch (dialect) {
         case DIALECT_HP:

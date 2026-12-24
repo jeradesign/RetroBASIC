@@ -1,0 +1,7 @@
+10 PRINT USING 50
+20 PRINT USING 60
+30 PRINT USING 70;3,4
+40 END
+50 IMAGE "-----------------"
+60 IMAGE"     1     2     3"
+70 IMAGE"AT SECTOR ",D,",",D
