@@ -113,6 +113,8 @@ static int compute_first_line(void);
  * disk are usually lowercase .bas files next to the running program.
  * So, if @p name itself won't open, try it with ".bas" added, then
  * lowercased, and each of those in the running program's directory.
+ * A leading "$", which names a program in HP's system library
+ * (CHAIN "$TRADES"), is dropped if the name won't open with it.
  *
  * @param name the file named by the CHAIN, after ~ expansion
  * @param opened set to a malloc'd copy of the path that opened
@@ -151,6 +153,8 @@ static FILE *open_chained_program(const char *name, char **opened)
   }
   free(lower);
   free(dir);
+  if (fp == NULL && name[0] == '$' && name[1] != '\0')
+    fp = open_chained_program(name + 1, opened);
   return fp;
 }
 
