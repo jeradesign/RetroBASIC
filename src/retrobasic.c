@@ -4003,6 +4003,12 @@ static void perform_statement(list_t *statement_entry)
         
         // If exhausted and flag is set, skip to matching NEXT instead of executing body
         if (loop_exhausted && dartmouth_loops) {
+          // the variable still gets the starting value, as in Dartmouth, HP and ANSI BASIC,
+          // so after FOR A=1 TO 0 ... NEXT A, A is 1
+          int type = 0;
+          either_t *loop_value = variable_value(new_for->_for.index_variable, &type);
+          loop_value->number = new_for->_for.begin;
+          
           // Free the FOR entry we created since we're not using it
           free(new_for);
           
