@@ -70,6 +70,7 @@ static void print_help(char *argv[])
   puts("  -l, --dartmouth-loops: skip FOR loop body if bounds are exhausted (Dartmouth behavior)");
   puts("  -z, --zero-divide-warns: on division by zero, warn and go on with the largest number (MS-BASIC behavior)");
   puts("      --trs80: RND(n) returns a whole number from 1 to n, and PRINT shows CHR$(192) to CHR$(255) as 0 to 63 spaces (TRS-80 Level II behavior)");
+  puts("      --applesoft: true is 1, and AND, OR and NOT are logical (Applesoft behavior)");
 }
 
 static struct option program_options[] =
@@ -93,6 +94,7 @@ static struct option program_options[] =
   {"dartmouth-loops", no_argument, NULL, 'l'},
   {"zero-divide-warns", no_argument, NULL, 'z'},
   {"trs80", no_argument, NULL, 510},
+  {"applesoft", no_argument, NULL, 511},
   {0, 0, 0, 0}
 };
 
@@ -215,6 +217,10 @@ void parse_options(int argc, char *argv[])
         
       case 510:
         trs80_mode = true;
+        break;
+        
+      case 511:
+        applesoft_mode = true;
         break;
         
       default:
