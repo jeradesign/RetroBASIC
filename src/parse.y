@@ -335,6 +335,8 @@ static variable_reference_t *function_result_variable(char *name)
 %token TIME
 %token TIME_STR
 %token CLK
+ /* HP 2000 clock, TIM(0..3) */
+%token TIM
 
  /* hex, oct and binary strings */
 %token HEX OCT BIN
@@ -2276,6 +2278,7 @@ fn_1:
   TAB  { $$ = TAB; } |
   TAN  { $$ = TAN; } |
   TANH { $$ = TANH; } |
+  TIM  { $$ = TIM; } |
   VAL  { $$ = VAL; } |
   UCASE  { $$ = UCASE; } |
   USR  { $$ = USR; } |

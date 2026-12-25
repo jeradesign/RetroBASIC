@@ -382,6 +382,7 @@ TIME      { return TIME; }
  /* and their alternate short forms */
 TI\$      { return TIME_STR; }
 TI        { return TIME; }
+TIM/[ ]*"(" { return TIM; } // HP TIM(X): minute, hour, day of year or year
 CLK       { return CLK; } // fractional hours since midnight
 CLK\$     { return TIME_STR; } // from BASIC-PLUS
 DAT\$     { return DATE_STR; } // from PDP-11 BASIC, the date as MM/DD/YY

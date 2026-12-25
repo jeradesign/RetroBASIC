@@ -1952,6 +1952,26 @@ value_t evaluate_expression(const expression_t *expression)
             result.number = (double)seconds_since_midnight / 3600.0;
           }
             break;
+          case TIM:
+          {
+            // HP Time-Shared BASIC: TIM(0) is the minute, TIM(1) the hour,
+            // TIM(2) the day of the year and TIM(3) the last two digits of the year
+            if (parameters[0].type == STRING) {
+              handle_error(ern_TYPE_MISMATCH, "TIM requires numeric parameter");
+              break;
+            }
+            time_t now = time(NULL);
+            struct tm *local_time = localtime(&now);
+            switch ((int)floor(a)) {
+              case 0: result.number = local_time->tm_min; break;
+              case 1: result.number = local_time->tm_hour; break;
+              case 2: result.number = local_time->tm_yday + 1; break;
+              case 3: result.number = local_time->tm_year % 100; break;
+              default:
+                handle_error(ern_ILLEGAL_VALUE, "TIM parameter must be 0, 1, 2 or 3");
+            }
+          }
+            break;
           case _EOF:
           {
             FILE *fp = handle_for_channel(a);

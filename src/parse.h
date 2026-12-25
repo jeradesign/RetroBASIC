@@ -206,43 +206,44 @@
      TIME = 422,
      TIME_STR = 423,
      CLK = 424,
-     HEX = 425,
-     OCT = 426,
-     BIN = 427,
-     HEXSTR = 428,
-     OCTSTR = 429,
-     BINSTR = 430,
-     UBOUND = 431,
-     LBOUND = 432,
-     LABEL = 433,
-     MAT = 434,
-     MATPRINT = 435,
-     MATINPUT = 436,
-     MATREAD = 437,
-     MATGET = 438,
-     MATPUT = 439,
-     MATZER = 440,
-     MATNUL = 441,
-     MATCON = 442,
-     MATIDN = 443,
-     MATTRN = 444,
-     MATINV = 445,
-     MATDET = 446,
-     MATADD = 447,
-     MATSUB = 448,
-     MATMUL = 449,
-     MATSCA = 450,
-     MATFIL = 451,
-     NUM = 452,
-     DATE_STR = 453,
-     IMAGE = 454,
-     ENTER = 455,
-     FILES = 456,
-     ASSIGN = 457,
-     READ_FILE = 458,
-     ELSE = 459,
-     PRINT_AT = 460,
-     COT = 461
+     TIM = 425,
+     HEX = 426,
+     OCT = 427,
+     BIN = 428,
+     HEXSTR = 429,
+     OCTSTR = 430,
+     BINSTR = 431,
+     UBOUND = 432,
+     LBOUND = 433,
+     LABEL = 434,
+     MAT = 435,
+     MATPRINT = 436,
+     MATINPUT = 437,
+     MATREAD = 438,
+     MATGET = 439,
+     MATPUT = 440,
+     MATZER = 441,
+     MATNUL = 442,
+     MATCON = 443,
+     MATIDN = 444,
+     MATTRN = 445,
+     MATINV = 446,
+     MATDET = 447,
+     MATADD = 448,
+     MATSUB = 449,
+     MATMUL = 450,
+     MATSCA = 451,
+     MATFIL = 452,
+     NUM = 453,
+     DATE_STR = 454,
+     IMAGE = 455,
+     ENTER = 456,
+     FILES = 457,
+     ASSIGN = 458,
+     READ_FILE = 459,
+     ELSE = 460,
+     PRINT_AT = 461,
+     COT = 462
    };
 #endif
 /* Tokens.  */
@@ -413,43 +414,44 @@
 #define TIME 422
 #define TIME_STR 423
 #define CLK 424
-#define HEX 425
-#define OCT 426
-#define BIN 427
-#define HEXSTR 428
-#define OCTSTR 429
-#define BINSTR 430
-#define UBOUND 431
-#define LBOUND 432
-#define LABEL 433
-#define MAT 434
-#define MATPRINT 435
-#define MATINPUT 436
-#define MATREAD 437
-#define MATGET 438
-#define MATPUT 439
-#define MATZER 440
-#define MATNUL 441
-#define MATCON 442
-#define MATIDN 443
-#define MATTRN 444
-#define MATINV 445
-#define MATDET 446
-#define MATADD 447
-#define MATSUB 448
-#define MATMUL 449
-#define MATSCA 450
-#define MATFIL 451
-#define NUM 452
-#define DATE_STR 453
-#define IMAGE 454
-#define ENTER 455
-#define FILES 456
-#define ASSIGN 457
-#define READ_FILE 458
-#define ELSE 459
-#define PRINT_AT 460
-#define COT 461
+#define TIM 425
+#define HEX 426
+#define OCT 427
+#define BIN 428
+#define HEXSTR 429
+#define OCTSTR 430
+#define BINSTR 431
+#define UBOUND 432
+#define LBOUND 433
+#define LABEL 434
+#define MAT 435
+#define MATPRINT 436
+#define MATINPUT 437
+#define MATREAD 438
+#define MATGET 439
+#define MATPUT 440
+#define MATZER 441
+#define MATNUL 442
+#define MATCON 443
+#define MATIDN 444
+#define MATTRN 445
+#define MATINV 446
+#define MATDET 447
+#define MATADD 448
+#define MATSUB 449
+#define MATMUL 450
+#define MATSCA 451
+#define MATFIL 452
+#define NUM 453
+#define DATE_STR 454
+#define IMAGE 455
+#define ENTER 456
+#define FILES 457
+#define ASSIGN 458
+#define READ_FILE 459
+#define ELSE 460
+#define PRINT_AT 461
+#define COT 462
 
 
 
@@ -467,7 +469,7 @@ typedef union YYSTYPE
   variable_reference_t *variable;
 }
 /* Line 1529 of yacc.c.  */
-#line 471 "src/parse.tab.h"
+#line 473 "src/parse.tab.h"
 	YYSTYPE;
 # define yystype YYSTYPE /* obsolescent; will be withdrawn */
 # define YYSTYPE_IS_DECLARED 1
