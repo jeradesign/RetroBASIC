@@ -387,6 +387,15 @@ NUM       { return NUM; }  // number of items type in a single INPUT, or VAL in 
             yylval.d = (double)strtol(yytext + 1, NULL, 16);
             return NUMBER;
           }
+\&[Hh][0-9a-fA-F]+ {
+            /* Microsoft style, as in POKE &H4020,T */
+            yylval.d = (double)strtol(yytext + 2, NULL, 16);
+            return NUMBER;
+          }
+\&[Oo][0-7]+ {
+            yylval.d = (double)strtol(yytext + 2, NULL, 8);
+            return NUMBER;
+          }
 0[x|h|X|H][0-9a-fA-F]+ {
             yylval.d = (double)strtol(yytext + 2, NULL, 16);
             return NUMBER;
