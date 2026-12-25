@@ -1139,45 +1139,47 @@ static char* strtostr(char* restrict line, char** restrict end)
   
   // see if the first character is a quote
   bool inQuotes = false;
+  bool quoted = false;
   if (*start == '"') {
     inQuotes = true;
+    quoted = true;
     start++; // skip over it
   }
   
-  // now read the rest of the line
-  *end = start;
-  
-  // look for a line end, EOF or comma
-  while (**end != 0) {
-    // it seems unlikely we will get these, but to be sure
-    if (**end =='\r' || **end =='\n' || **end == EOF) {
-      (*end)++;
-      break;
-    }
-    
-    // check if this is a closing quote
-    if (**end =='"')
+  // find the terminator: a comma outside quotes, a line end, or the end of the string
+  char *stop = start;
+  char *close = NULL; // the quote that closes a quoted item
+  while (*stop != 0 && *stop != '\r' && *stop != '\n') {
+    if (*stop == '"') {
+      if (quoted && close == NULL)
+        close = stop;
       inQuotes = false;
-    
-    // if not, check for a comma, but only if we're outside the quotes
-    if (!inQuotes && **end ==',') {
-      (*end)++;
-      break;
     }
-    
-    // try the next char
-    (*end)++;
+    else if (!inQuotes && *stop == ',')
+      break;
+    stop++;
   }
   
-  // eat any trailing whitespace and/or quote, and/or comma
-  while (**end == '"' || isspace(**end) || **end == ',')
-    (*end)--;
-    
-  // make a substring
-  strncpy(str, start, *end - start + 1);
+  // the next item starts after the comma or line end; at the end of the
+  // string this is one past the terminator, as before, which tells the
+  // callers that the line has been used up
+  *end = stop + 1;
   
-  // end should point to the next item, not the end of this one
-  (*end)++;
+  // a quoted item is everything between its quotes, spaces included, as in
+  // MS BASIC; otherwise eat any trailing whitespace and/or stray quote
+  char *last = stop;
+  if (close != NULL)
+    last = close;
+  else
+    while (last > start && (isspace(last[-1]) || last[-1] == '"'))
+      last--;
+  
+  // make a substring, null-terminated
+  size_t len = (size_t)(last - start);
+  if (len >= MAX_INPUT_LENGTH)
+    len = MAX_INPUT_LENGTH - 1;
+  memcpy(str, start, len);
+  str[len] = '\0';
   
   // all done
   return str;
@@ -4592,8 +4594,8 @@ REDO_INPUT:
         long len = strlen(buffer);
         
         // the last item on the fgets is likely a newline, if so remove it
-        if (buffer[len -1] == '\n')
-          buffer[len -1] = '\0';
+        if (len > 0 && buffer[len -1] == '\n')
+          buffer[--len] = '\0';
         
         // NOTE: unlike INPUT, this does *not* optionally force the text to upper case
         //   we assume that the file represents the correct casing and if it was on an
@@ -4607,7 +4609,8 @@ REDO_INPUT:
         while (!done) {
           // try to parse one item from the line, if there is nothing left to parse, exit
           // loop over the results until we run out of input
-          while (end - buffer < len) {
+          // (an empty line is read once, as one empty item)
+          while (end - buffer < len || (len == 0 && end == buffer)) {
             // the next item might be a separator, skip those
             while (current_item) {
               if (((printitem_t *)current_item->data)->expression == NULL)
