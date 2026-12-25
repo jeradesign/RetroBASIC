@@ -3240,6 +3240,95 @@ static list_t *find_line(int linenumber)
 /**
  * Performs a single statement.
  */
+/* carry out a DIM statement. The parser has already pulled out the variable
+   names and set them up, so here at runtime all we do is write down the
+   original definition so we can check bounds. In most cases the first instance
+   of an array will be the DIM, but we do this for the "invisible DIM" cases
+   where the parser set it to the minimum length of 10 and now we are actually
+   interpreting the real bounds. It also gives us a chance to look for a
+   REDIMing if the original_bounds are not null. This also checks for the case
+   where an array is DIMmed with a variable, in which case it evaluated to zero
+   and thus got the default 0..10 bounds. Here we can re-build the array if the
+   values are larger. */
+static void perform_dim(statement_t *statement)
+{
+  // there is a varlist of items in the parameters, loop over them
+  for (list_t *variable = lst_first_node(statement->parms.dim); variable != NULL; variable = lst_next(variable)) {
+    // get the name of this variable and munge it to an array if appropriate
+    variable_reference_t *var = variable->data;
+
+    // look up the storage, error if it's not found (should never happen)
+    variable_storage_t *storage;
+    storage = lst_data_with_key(interpreter_state.variable_values, var->name);
+    if (storage == NULL) {
+      handle_error(ern_REDIM_ARRAY, "DIM on unknown variable.");
+      break;
+    }
+
+    // see if there already are dimensions, if so report a redim
+    // running the same DIM again with the same bounds does nothing:
+    // in HP BASIC, DIM is a declaration, and programs such as Life
+    // from "What to Do After You Hit Return" run it each time round
+    if (storage->dimed_dimensions != NULL) {
+      int same = lst_length(storage->dimed_dimensions) == lst_length(var->subscripts);
+      list_t *D = storage->dimed_dimensions;
+      for (list_t *L = var->subscripts; same && L != NULL; L = lst_next(L), D = lst_next(D)) {
+        value_t v = evaluate_expression(L->data);
+        same = v.type != STRING && (int)v.number == POINTER_TO_INT(D->data);
+      }
+      if (same)
+        continue;
+      handle_error(ern_REDIM_ARRAY, "DIM of already DIMmed variable.");
+      break;
+    }
+
+    // loop over the dimensions, eval them, and insert
+    // NOTE: we do NOT add a slot for 0 here, this is only for bounds checking
+    value_t v;
+    for (list_t *L = var->subscripts; L != NULL; L = lst_next(L)) {
+      v = evaluate_expression(L->data);
+      // validate that dimension is numeric
+      if (v.type == STRING) {
+        handle_error(ern_TYPE_MISMATCH, "DIM requires numeric dimensions");
+        break;
+      }
+      storage->dimed_dimensions = lst_append(storage->dimed_dimensions, INT_TO_POINTER(v.number));
+    }
+
+    // an HP string DIM like A$[72] only sets the maximum length
+    if (is_hp_slice(var))
+      continue;
+
+    // and now call value again so that the dimensions are set up in storage
+    int ignore = 0;
+    variable_value(var, &ignore);
+  }
+}
+
+/* HP 2000 BASIC treats DIM as a declaration: the bounds hold from the start
+   of the run wherever the DIM sits, even if control never reaches it. So in
+   HP mode (string slicing), carry out every DIM before the first statement. */
+static void predeclare_dims(void)
+{
+  for (list_t *node = interpreter_state.lines[interpreter_state.first_line]; node != NULL; node = lst_next(node)) {
+    statement_t *statement = node->data;
+    if (statement == NULL || statement->type != DIM)
+      continue;
+    // skip arrays that already have bounds, as when RUN runs the program again
+    bool all_dimmed = true;
+    for (list_t *variable = lst_first_node(statement->parms.dim); variable != NULL; variable = lst_next(variable)) {
+      variable_reference_t *var = variable->data;
+      variable_storage_t *storage = lst_data_with_key(interpreter_state.variable_values, var->name);
+      if (storage == NULL || storage->dimed_dimensions == NULL)
+        all_dimmed = false;
+    }
+    if (!all_dimmed)
+      perform_dim(statement);
+    if (interpreter_state.error_num != 0)
+      return;
+  }
+}
+
 static void perform_statement(list_t *statement_entry)
 {
   // now process this statement
@@ -3920,69 +4009,10 @@ static void perform_statement(list_t *statement_entry)
         break;
 				
 				case DIM:
-        // the parser has already pulled out the variable names and set them up,
-        // so here at runtime all we do is write down the original definition
-        // so we can check bounds. In most cases the first instance of an array
-        // will be the DIM, but we do this for the "invisible DIM" cases where
-        // the parser set it to the minimum length of 10 and now we are actually
-        // interpreting the real bounds. it also gives us a chance to look for
-        // a REDIMing if the original_bounds are not null. This also checks for
-        // the case where an array is DIMmed with a variable, in which case it
-        // evaluated to zero and thus got the default 0..10 bounds. Here we can
-        // re-build the array if the values are larger.
-				{
-					// there is a varlist of items in the parameters, loop over them
-					for (list_t *variable = lst_first_node(statement->parms.dim); variable != NULL; variable = lst_next(variable)) {
-						// get the name of this variable and munge it to an array if appropriate
-						variable_reference_t *var = variable->data;
-												
-						// look up the storage, error if it's not found (should never happen)
-						variable_storage_t *storage;
-						storage = lst_data_with_key(interpreter_state.variable_values, var->name);
-						if (storage == NULL) {
-							handle_error(ern_REDIM_ARRAY, "DIM on unknown variable.");
-							break;
-						}
-						
-						// see if there already are dimensions, if so report a redim
-            // running the same DIM again with the same bounds does nothing:
-            // in HP BASIC, DIM is a declaration, and programs such as Life
-            // from "What to Do After You Hit Return" run it each time round
-            if (storage->dimed_dimensions != NULL) {
-              int same = lst_length(storage->dimed_dimensions) == lst_length(var->subscripts);
-              list_t *D = storage->dimed_dimensions;
-              for (list_t *L = var->subscripts; same && L != NULL; L = lst_next(L), D = lst_next(D)) {
-                value_t v = evaluate_expression(L->data);
-                same = v.type != STRING && (int)v.number == POINTER_TO_INT(D->data);
-              }
-              if (same)
-                continue;
-              handle_error(ern_REDIM_ARRAY, "DIM of already DIMmed variable.");
-              break;
-            }
-						
-						// loop over the dimensions, eval them, and insert
-						// NOTE: we do NOT add a slot for 0 here, this is only for bounds checking
-						value_t v;
-						for (list_t *L = var->subscripts; L != NULL; L = lst_next(L)) {
-							v = evaluate_expression(L->data);
-							// validate that dimension is numeric
-							if (v.type == STRING) {
-								handle_error(ern_TYPE_MISMATCH, "DIM requires numeric dimensions");
-								break;
-							}
-							storage->dimed_dimensions = lst_append(storage->dimed_dimensions, INT_TO_POINTER(v.number));
-						}
-            
-            // an HP string DIM like A$[72] only sets the maximum length
-            if (is_hp_slice(var))
-              continue;
-
-            // and now call value again so that the dimensions are set up in storage
-            int ignore = 0;
-            variable_value(var, &ignore);
-					}
-				}
+        // in HP mode every DIM was already carried out before the run began
+        // (see predeclare_dims), so there is nothing left to do here
+        if (!string_slicing)
+          perform_dim(statement);
 				break;
 
       case COMMON:
@@ -6981,6 +7011,15 @@ void interpreter_run(void)
   
   // mark us as running
   interpreter_state.running_state = 1;
+
+  // HP mode: DIMs are declarations, in force from the start
+  if (string_slicing && interpreter_state.current_statement != NULL) {
+    predeclare_dims();
+    if (interpreter_state.error_num != 0) {
+      interpreter_state.running_state = 0;
+      return;
+    }
+  }
   
   // last line number we ran, used for tracing/stepping
   int last_line = interpreter_state.first_line;
