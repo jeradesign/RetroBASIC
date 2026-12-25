@@ -83,6 +83,7 @@ bool dartmouth_loops = false;				// skip FOR loop body if bounds are exhausted (
 bool trs80_mode = false;						// TRS-80 Level II: RND(n) is 1 to n, CHR$(192-255) print as spaces
 bool applesoft_mode = false;					// Applesoft: true is 1, and AND, OR and NOT are logical
 bool multiple_assignment = false;			// LET A=B=0 assigns to both, as in Dartmouth and HP BASIC
+bool data_comments = false;				// an apostrophe outside quotes in DATA starts a remark (Dartmouth behavior)
 
 char *source_file = "";
 char *input_file = "";

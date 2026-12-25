@@ -64,6 +64,7 @@ extern bool dartmouth_loops;            // skip FOR loop body if bounds are exha
 extern bool trs80_mode;                 // TRS-80 Level II: RND(n) is 1 to n, CHR$(192-255) print as spaces
 extern bool applesoft_mode;             // Applesoft: true is 1, and AND, OR and NOT are logical
 extern bool multiple_assignment;        // LET A=B=0 assigns to both, as in Dartmouth and HP BASIC
+extern bool data_comments;              // an apostrophe outside quotes in DATA starts a remark (Dartmouth behavior)
 extern bool ansi_tab_behaviour;         // if a TAB < current column, ANSI inserts a CR, MS does not
 extern int random_seed;                 // reset with RANDOMIZE, if -1 then auto-seeds
 

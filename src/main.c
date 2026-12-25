@@ -72,6 +72,7 @@ static void print_help(char *argv[])
   puts("      --trs80: RND(n) returns a whole number from 1 to n, and PRINT shows CHR$(192) to CHR$(255) as 0 to 63 spaces (TRS-80 Level II behavior)");
   puts("      --applesoft: true is 1, and AND, OR and NOT are logical (Applesoft behavior)");
   puts("      --multiple-assignment: LET A=B=0 sets both A and B (Dartmouth, HP), not A to B=0");
+  puts("      --data-comments: an apostrophe outside quotes ends a DATA statement and starts a remark (Dartmouth)");
 }
 
 static struct option program_options[] =
@@ -97,6 +98,7 @@ static struct option program_options[] =
   {"trs80", no_argument, NULL, 510},
   {"applesoft", no_argument, NULL, 511},
   {"multiple-assignment", no_argument, NULL, 512},
+  {"data-comments", no_argument, NULL, 513},
   {0, 0, 0, 0}
 };
 
@@ -227,6 +229,10 @@ void parse_options(int argc, char *argv[])
         
       case 511:
         applesoft_mode = true;
+        break;
+        
+      case 513:
+        data_comments = true;
         break;
         
       default:
