@@ -112,7 +112,7 @@ static const char *long_name_keywords[] = {
   "VAL", "VARLIST", "WIDTH", "XOR", "ZER", NULL };
 
 /* where the first keyword in a long name starts, or -1 */
-static int long_name_keyword(const char *text, int len)
+static int long_name_keyword(const char *text, int len, char next)
 {
   for (int i = 0; i < len; i++)
     for (int w = 0; long_name_keywords[w]; w++) {
@@ -120,6 +120,9 @@ static int long_name_keyword(const char *text, int len)
       int n = 0;
       while (k[n] && i + n < len && toupper((unsigned char)text[i + n]) == k[n])
         n++;
+      /* SPA is only a keyword before a parenthesis, so SPACE is a name */
+      if (k[n] == '\0' && strcmp(k, "SPA") == 0 && !(i + n == len && next == '('))
+        continue;
       if (k[n] == '\0')
         return i;
     }
@@ -291,7 +294,7 @@ ADR       { return ADR; }
 FRE       { return FRE; }
 TAB       { return TAB; }   // also a statement in Integer BASIC
 SPC       { return SPC; }
-SPA       { return SPC; }   // from HP, same as SPC
+SPA/[ \t]*\( { return SPC; } // from HP, same as SPC. only before a parenthesis, so SPACE is a name
 INP       { return INP; }   // MS BASIC, read an I/O port; always 0
 PEEK      { return PEEK; }  // also EXAM (North Star) and FETCH (Digital Group Opus)
 POS       { return POS; }   // COUNT in Atom
@@ -480,7 +483,7 @@ NUM       { return NUM; }  // number of items type in a single INPUT, or VAL in 
     a keyword starts, as in "XYTO5" (XY TO 5); one that starts the text, as
     in "NEXTJ", is given back to the keyword rules. */
 [A-Za-z@][A-Za-z0-9_][A-Za-z0-9_]+[\$%\!#]? {
-            int k = long_name_keyword(yytext, yyleng);
+            int k = long_name_keyword(yytext, yyleng, yy_hold_char);
             char name[4];
             int n = 2;
             if (k == 0)
