@@ -527,6 +527,11 @@ int raw_mode_input_line_timed(char *buffer, size_t size, double limit)
       buffer[pos] = '\0';
       terminate_retrobasic(EXIT_SUCCESS);
     }
+    if ((c == 4 || c == 26) && pos == 0) {  /* Ctrl-D or Ctrl-Z on an empty line */
+      buffer[pos] = '\0';
+      write(STDOUT_FILENO, "\n", 1);
+      return 0;      /* end of input, as at the end of piped input */
+    }
     
     if (c == '\n' || c == '\r') {
       buffer[pos] = '\0';
