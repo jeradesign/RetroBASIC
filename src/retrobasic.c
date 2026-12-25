@@ -3650,6 +3650,56 @@ static void perform_statement(list_t *statement_entry)
 #endif
         break;
         
+      case HOME:
+        // Applesoft: clear the screen and put the cursor top left
+        printf("\e[2J\e[H");
+        interpreter_state.cursor_column = 0;
+        break;
+
+      case TEXT_MODE:
+        // Applesoft: leave the graphics screen. there is only text here
+        break;
+
+      case INVERSE:
+        printf("\e[7m");
+        break;
+
+      case NORMAL:
+        printf("\e[0m");
+        break;
+
+      case FLASH:
+        printf("\e[5m");
+        break;
+
+      case HTAB:
+      case VTAB:
+      case SPEED:
+      {
+        value_t v = evaluate_expression(statement->parms.generic.generic_parameter);
+        if (v.type == STRING) {
+          handle_error(ern_TYPE_MISMATCH, "HTAB, VTAB and SPEED take a number");
+          break;
+        }
+        int n = (int)floor(v.number);
+        // the Applesoft ranges: HTAB 1 to 255 (past 40 wraps), VTAB 1 to 24, SPEED 0 to 255
+        int lo = statement->type == SPEED ? 0 : 1;
+        int hi = statement->type == VTAB ? 24 : 255;
+        if (n < lo || n > hi) {
+          handle_error(ern_ILLEGAL_VALUE, "Value out of range");
+          break;
+        }
+        if (statement->type == HTAB) {
+          printf("\e[%dG", n);
+          interpreter_state.cursor_column = n - 1;
+        } else if (statement->type == VTAB) {
+          // the row changes, the column stays
+          printf("\e[%d;%dH", n, interpreter_state.cursor_column + 1);
+        }
+        // SPEED slows the output on an Apple; here it is accepted and ignored
+      }
+        break;
+
       case CMD:
         // redirects input/output to a different device. do nothing
         break;

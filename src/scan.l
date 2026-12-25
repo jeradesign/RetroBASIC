@@ -206,6 +206,14 @@ USING     { return USING; }
 BEEP      { return BEEP; }    // sounds the bell, in GW-BASIC and others
 CALL      { return CALL; }    // used to call system functions in TI-99 and some other BASICs
 CLS       { return CLS; }     // clear screen, do not confuse with CLR or CLEAR
+HOME      { return HOME; }    // Applesoft: clear the screen and home the cursor
+TEXT      { return TEXT_MODE; } // Applesoft: back to the text screen
+INVERSE   { return INVERSE; } // Applesoft: print black on white
+NORMAL    { return NORMAL; }  // Applesoft: print white on black
+FLASH     { return FLASH; }   // Applesoft: print flashing text
+HTAB      { return HTAB; }    // Applesoft: move the cursor to a column
+VTAB      { return VTAB; }    // Applesoft: move the cursor to a row
+SPEED     { return SPEED; }   // Applesoft: SPEED=n sets the output speed
 CMD       { return CMD; }     // redirects output of PRINT to another device
 EXEC      { return CALL; }    //
 GET       { return GET; }

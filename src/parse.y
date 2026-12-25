@@ -217,6 +217,14 @@ static expression_t *make_operator(int arity, int o)
 %token CALL
 %token BEEP
 %token CLS
+%token HOME
+%token TEXT_MODE
+%token INVERSE
+%token NORMAL
+%token FLASH
+%token HTAB
+%token VTAB
+%token SPEED
 %token CMD
 %token OPTION
 %token BASE
@@ -514,6 +522,57 @@ statement:
   CLS
   {
     statement_t *new = make_statement(CLS);
+    $$ = new;
+  }
+  |
+  HOME
+  {
+    statement_t *new = make_statement(HOME);
+    $$ = new;
+  }
+  |
+  TEXT_MODE
+  {
+    statement_t *new = make_statement(TEXT_MODE);
+    $$ = new;
+  }
+  |
+  INVERSE
+  {
+    statement_t *new = make_statement(INVERSE);
+    $$ = new;
+  }
+  |
+  NORMAL
+  {
+    statement_t *new = make_statement(NORMAL);
+    $$ = new;
+  }
+  |
+  FLASH
+  {
+    statement_t *new = make_statement(FLASH);
+    $$ = new;
+  }
+  |
+  HTAB expression
+  {
+    statement_t *new = make_statement(HTAB);
+    new->parms.generic.generic_parameter = $2;
+    $$ = new;
+  }
+  |
+  VTAB expression
+  {
+    statement_t *new = make_statement(VTAB);
+    new->parms.generic.generic_parameter = $2;
+    $$ = new;
+  }
+  |
+  SPEED '=' expression
+  {
+    statement_t *new = make_statement(SPEED);
+    new->parms.generic.generic_parameter = $3;
     $$ = new;
   }
   |
