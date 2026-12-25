@@ -324,6 +324,10 @@ NUM       { return NUM; }  // number of items type in a single INPUT, or VAL in 
  /* currently set to allow only one or two chars plus an optional type indicator
     replace the ? with a * for multi-char variables */
 [A-Za-z@][A-Za-z0-9_]?[\$%\!#]? {
+            /* HP has no # type suffix: there, # is not-equal, so in IF I#J
+               the # is given back to be scanned as an operator */
+            if (string_slicing && yyleng > 1 && yytext[yyleng - 1] == '#')
+              yyless(yyleng - 1);
             yylval.s = str_new(yytext);
             return VARIABLE_NAME;
           }
