@@ -667,15 +667,18 @@ either_t* variable_value(const variable_reference_t *variable, int *type)
         // the reference is to item 25 it will still work
         for (list_t *L = variable->subscripts; L != NULL; L = lst_next(L)) {
           v = evaluate_expression(L->data);
-          actual = (int)floor(v.number) + 1;  // we need to add one more slot for index 0
+          actual = (int)floor(v.number);
 
-          // in this case we don't have a DIM, so it's always a minimum of 11 slots
-          if (actual < 11)
-            actual = 11;
+          // in this case we don't have a DIM, so it's always at least 0..10
+          if (actual < 10)
+            actual = 10;
           
-          slots *= actual;
+          // and add 1 slot for item 0, as for a DIM
+          slots *= actual + 1;
           
-          // save the result to act_
+          // save the result to act_: like a DIMmed size, this is the
+          // largest index, which is how the bounds check and the slot
+          // calculation below read it
           storage->actual_dimensions = lst_append(storage->actual_dimensions, INT_TO_POINTER(actual));
         }
       }
