@@ -184,5 +184,7 @@ void terminate_retrobasic(int status);
  * @return 1 if line successfully read, 0 if EOF, -1 if BREAK (ESC) detected.
  */
 int raw_mode_input_line(char *buffer, size_t size);
+/* as above, but at a terminal gives up after limit seconds (if limit > 0) and returns -2 */
+int raw_mode_input_line_timed(char *buffer, size_t size, double limit);
 
 #endif /* io_h */

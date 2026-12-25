@@ -179,6 +179,11 @@ typedef struct statement_struct {
     } _if;
     list_t *input;
     struct {
+      expression_t *limit;              // seconds to wait, not enforced
+      variable_reference_t *response;   // set to the response time in seconds
+      variable_reference_t *variable;   // the value that was typed
+    } enter;
+    struct {
       variable_reference_t *variable;
       int linenumber;
     } label;

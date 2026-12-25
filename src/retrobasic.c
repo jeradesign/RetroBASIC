@@ -4389,6 +4389,63 @@ REDO_INPUT:
         // a simplified version of INPUT that reads an entire line into a single
         // string variable. it does not print the ? and does not allow prompts
         // unlike the normal INPUT, we can handle both LINPUT and LINPUT_FILE here
+      case ENTER:
+      {
+        // HP's ENTER limit,response,variable reads one value with no prompt.
+        // At a terminal it gives up after limit seconds, setting response to -256
+        // and leaving the variable alone; otherwise response is set to the number
+        // of seconds the reply took. Input that is not a terminal has no time limit
+        either_t *response;
+        either_t *value;
+        int type = 0;
+        char line[MAX_INPUT_LENGTH];
+
+        fflush(stdout);
+        value_t limit = evaluate_expression(statement->parms.enter.limit);
+        time_t started = time(NULL);
+        int input_result = raw_mode_input_line_timed(line, sizeof(line), limit.type == NUMBER ? limit.number : 0);
+        if (input_result == -2) {
+          response = variable_value(statement->parms.enter.response, &type);
+          if (type == STRING) {
+            handle_error(ern_TYPE_MISMATCH, "ENTER response time must be numeric");
+            break;
+          }
+          response->number = -256;
+          break;
+        }
+        if (input_result == -1) {
+          pause_requested = 1;
+          break;
+        }
+        if (input_result <= 0)
+          exit(EXIT_FAILURE);
+        interpreter_state.cursor_column = 0;
+
+        size_t len = strlen(line);
+        if (len > 0 && line[len - 1] == '\n')
+          line[--len] = '\0';
+        if (upper_case)
+          str_toupper(line);
+
+        response = variable_value(statement->parms.enter.response, &type);
+        if (type == STRING) {
+          handle_error(ern_TYPE_MISMATCH, "ENTER response time must be numeric");
+          break;
+        }
+        response->number = difftime(time(NULL), started);
+
+        value = variable_value(statement->parms.enter.variable, &type);
+        if (type == STRING) {
+          value->string = str_new(line);
+        } else {
+          char *end;
+          value->number = strtod(line, &end);
+          if (end == line)
+            handle_error(ern_INPUT_REDO, "String in numeric ENTER");
+        }
+      }
+        break;
+
       case INPUT_LINE:
       {
         // default to STDIN

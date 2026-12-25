@@ -264,6 +264,7 @@ static expression_t *make_operator(int arity, int o)
 %token NUM  /* introduced in Dartmouth for MAT INPUT, but we use it more generally */
 %token DATE_STR /* DAT$, the date as a string */
 %token IMAGE /* HP format line for PRINT USING linenumber */
+%token ENTER /* HP timed input */
 
 %%
 
@@ -684,6 +685,16 @@ statement:
     statement_t *new = make_statement(INPUT_FILE);
     new->parms.generic.generic_parameter = $3;
     new->parms.input = $5;
+    $$ = new;
+  }
+  |
+  ENTER expression ',' variable ',' variable
+  {
+    /* HP: ENTER limit,response,variable reads one value with no prompt */
+    statement_t *new = make_statement(ENTER);
+    new->parms.enter.limit = $2;
+    new->parms.enter.response = $4;
+    new->parms.enter.variable = $6;
     $$ = new;
   }
   |
