@@ -2716,8 +2716,13 @@ static void print_value(value_t v, const char *format, FILE* fp)
         break;
       case STRING:
         // printf will print "(null)" when used with a specifier, so...
-        if (v.string)
+        if (v.string) {
           interpreter_state.cursor_column += fprintf(out, "%-s", v.string);
+          // a newline inside the string (from LIN, or a TAB that wraps) starts a new line
+          char *nl = strrchr(v.string, '\n');
+          if (nl)
+            interpreter_state.cursor_column = (int)strlen(nl + 1);
+        }
         break;
     }
   }
