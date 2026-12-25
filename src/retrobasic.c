@@ -6328,6 +6328,7 @@ static void clear_variables(void) {
 /* clear the runtime stack on CLEAR */
 static void clear_stack(void) {
   lst_free(interpreter_state.runtime_stack);
+  interpreter_state.runtime_stack = NULL;
 }
 /* reset the DATA pointer CLEAR */
 static void reset_data_pointer(int line) {
