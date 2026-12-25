@@ -452,7 +452,7 @@
 
 #if ! defined YYSTYPE && ! defined YYSTYPE_IS_DECLARED
 typedef union YYSTYPE
-#line 139 "src/parse.y"
+#line 158 "src/parse.y"
 {
   double d;
   int i;
