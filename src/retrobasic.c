@@ -1507,91 +1507,60 @@ value_t evaluate_expression(const expression_t *expression)
         break;
       }
 
-      // for each parameter name in the original function call, copy the current value
-      // of any global version of that variable's value onto a temporary stack...
-			list_t *stack = NULL;
-      variable_storage_t *storage;
-      either_t *stored_val;
-      expression_t *original_parameter = original_definition->parameters->data; // pre-flight for the first time through
-      int type = 0;
-      for (list_t *param = expression->parms.variable->subscripts; param != NULL; param = lst_next(param)) {
-        // retrieve the original value
-        stored_val = variable_value(original_parameter->parms.variable, &type);
+      // evaluate every argument first, so an argument may use a parameter's
+      // name (FNA(Y,X)) and still see the caller's value
+      int count = lst_length(original_definition->parameters);
+      value_t *args = calloc(count + 1, sizeof(value_t));
+      either_t *saved = calloc(count + 1, sizeof(either_t));
+      list_t *arg = expression->parms.variable->subscripts;
+      for (int i = 0; i < count; i++, arg = lst_next(arg))
+        args[i] = evaluate_expression(arg->data);
 
-        // make a slot and push the value onto the stack
-        storage = calloc(1, sizeof(*storage));
-        storage->type = type;
-        storage->value = calloc(1, sizeof(either_t));
-          if (type == STRING)
-            storage->value->string = stored_val->string;
-          else
-            storage->value->number = stored_val->number;
-				stack = lst_insert_with_key_sorted(stack, storage, original_parameter->parms.variable->name);
-        
-        // move to the next item in the original parameter list, if there's any left
-        if (original_definition->parameters->next != NULL)
-          original_parameter = lst_next(original_definition->parameters)->data;
-      }
-      
-      // now loop over the list of inputs, calculate them, and update the global variable
-      value_t updated_val;
-      for (list_t *param = expression->parms.variable->subscripts; param != NULL; param = lst_next(param)) {
-        // calculate the value for the parameter expression
-        updated_val = evaluate_expression(param->data);
-        
-        // find and update the global value
-        stored_val = variable_value(original_parameter->parms.variable, &type);
-        if (updated_val.type == type) {
-          if (type == STRING)
-            stored_val->string = updated_val.string ? str_new(updated_val.string) : NULL; // a copy: INPUT frees a variable's old string
-          else
-            stored_val->number = updated_val.number;
-        } else {
-          // if the type we stored last time is different than this time...
+      // save the global value of each parameter's variable and give it the argument
+      int assigned = 0;
+      int type = 0;
+      list_t *name = original_definition->parameters;
+      for (int i = 0; i < count; i++, name = lst_next(name)) {
+        expression_t *parameter = name->data;
+        either_t *global_val = variable_value(parameter->parms.variable, &type);
+        if ((args[i].type == STRING) != (type == STRING)) {
           handle_error(ern_TYPE_MISMATCH, "Type mismatch in user-defined function call");
           break;
         }
-        
-        // move to the next parameter
-        if (original_definition->parameters->next != NULL)
-          original_parameter = lst_next(original_definition->parameters)->data;
-      }
-      
-      // with the global values updated, we can calculate our expression
-      expression_t *p = NULL;
-      p = function_expression(expression->parms.variable, p);
-      if (p == NULL) {
-        char buffer[80];
-        snprintf(buffer, sizeof buffer, "User-defined function '%s' is being called but has not been defined", expression->parms.variable->name);
-        handle_error(ern_DEF_UNKNOWN, buffer);
-      } else {
-        result = evaluate_expression(p);
-      }
-      
-      // and then pop the values back off the stack into the globals
-      variable_storage_t *temp_val;
-      original_parameter = original_definition->parameters->data; // pre-flight for the first time through
-      for (list_t *param = expression->parms.variable->subscripts; param != NULL; param = lst_next(param)) {
-        // retrieve the original name and value
-        either_t *global_val = variable_value(original_parameter->parms.variable, &type);
-        
-        // find the original value in the stack
-				temp_val = lst_data_with_key(stack, original_parameter->parms.variable->name);
-        
-        // copy the value back
+        saved[i] = *global_val;
+        assigned++;
         if (type == STRING)
-          global_val->string = temp_val->value->string;
+          global_val->string = args[i].string ? str_new(args[i].string) : NULL; // a copy: INPUT frees a variable's old string
+        else if (type == INTEGER)
+          global_val->number = floor(args[i].number);
         else
-          global_val->number = temp_val->value->number;
-        
-        // kill the stack entry
-				stack = lst_remove_node_with_key(stack, original_parameter->parms.variable->name);
-        free(temp_val);
-        
-        // move to the next parameter
-        if (original_definition->parameters->next != NULL)
-          original_parameter = lst_next(original_definition->parameters)->data;
+          global_val->number = args[i].number;
       }
+
+      // with the global values updated, we can calculate our expression
+      if (assigned == count) {
+        expression_t *p = NULL;
+        p = function_expression(expression->parms.variable, p);
+        if (p == NULL) {
+          char buffer[80];
+          snprintf(buffer, sizeof buffer, "User-defined function '%s' is being called but has not been defined", expression->parms.variable->name);
+          handle_error(ern_DEF_UNKNOWN, buffer);
+        } else {
+          result = evaluate_expression(p);
+          // a function named with % returns INT of its value, as in MS BASIC
+          if (func_name[strlen(func_name) - 1] == '%' && result.type != STRING)
+            result.number = floor(result.number);
+        }
+      }
+
+      // and then put the saved values back, last first, so a name used twice ends up right
+      for (int i = assigned - 1; i >= 0; i--) {
+        expression_t *parameter = lst_data_at(original_definition->parameters, i);
+        either_t *global_val = variable_value(parameter->parms.variable, &type);
+        *global_val = saved[i];
+      }
+      free(args);
+      free(saved);
     }
       break;
       

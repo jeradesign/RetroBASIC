@@ -398,14 +398,20 @@ list_t* lst_copy(list_t *list)
   if (new_list == NULL)
     return NULL;
   new_list->data = list->data;
+  new_list->key = list->key;
 
-  // do the copy
+  // do the copy: one new node for each further node, holding the same data
+  list_t *tail = new_list;
   while (list->next != NULL) {
+    list = list->next;
     new_node = _lst_alloc();
+    if (new_node == NULL)
+      break;
     new_node->data = list->data;
     new_node->key = list->key;
-    lst_append(new_list, new_node);
-    list = list->next;
+    new_node->prev = tail;
+    tail->next = new_node;
+    tail = new_node;
   }
   
   return new_list;
