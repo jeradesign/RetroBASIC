@@ -129,7 +129,7 @@ static expression_t *make_operator(int arity, int o)
 
 /* A,B,C=E: assign E to the first variable, then copy the first to the rest,
    so E is evaluated once */
-static list_t *multiple_assignment(variable_reference_t *first, list_t *rest, expression_t *value)
+static list_t *basic_plus_multiple_assignment(variable_reference_t *first, list_t *rest, expression_t *value)
 {
   statement_t *let = make_statement(LET);
   let->parms.let.variable = first;
@@ -460,12 +460,12 @@ stmtgroup:
   |
   variable ',' varlist '=' expression
   {
-    $$ = multiple_assignment($1, $3, $5);
+    $$ = basic_plus_multiple_assignment($1, $3, $5);
   }
   |
   LET variable ',' varlist '=' expression
   {
-    $$ = multiple_assignment($2, $4, $6);
+    $$ = basic_plus_multiple_assignment($2, $4, $6);
   }
   |
   statement FOR variable '=' expression TO expression

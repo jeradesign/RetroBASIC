@@ -71,6 +71,7 @@ static void print_help(char *argv[])
   puts("  -z, --zero-divide-warns: on division by zero, warn and go on with the largest number (MS-BASIC behavior)");
   puts("      --trs80: RND(n) returns a whole number from 1 to n, and PRINT shows CHR$(192) to CHR$(255) as 0 to 63 spaces (TRS-80 Level II behavior)");
   puts("      --applesoft: true is 1, and AND, OR and NOT are logical (Applesoft behavior)");
+  puts("      --multiple-assignment: LET A=B=0 sets both A and B (Dartmouth, HP), not A to B=0");
 }
 
 static struct option program_options[] =
@@ -95,6 +96,7 @@ static struct option program_options[] =
   {"zero-divide-warns", no_argument, NULL, 'z'},
   {"trs80", no_argument, NULL, 510},
   {"applesoft", no_argument, NULL, 511},
+  {"multiple-assignment", no_argument, NULL, 512},
   {0, 0, 0, 0}
 };
 
@@ -174,6 +176,10 @@ void parse_options(int argc, char *argv[])
         stats_file = optarg;
         break;
       
+      case 512:
+        multiple_assignment = true;
+        break;
+
       case 501:
         cli_prompt = optarg;
         break;

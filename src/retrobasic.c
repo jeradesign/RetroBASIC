@@ -82,6 +82,7 @@ bool zero_divide_warns = false;			// division by zero warns and goes on (MS-BASI
 bool dartmouth_loops = false;				// skip FOR loop body if bounds are exhausted (Dartmouth behavior)
 bool trs80_mode = false;						// TRS-80 Level II: RND(n) is 1 to n, CHR$(192-255) print as spaces
 bool applesoft_mode = false;					// Applesoft: true is 1, and AND, OR and NOT are logical
+bool multiple_assignment = false;			// LET A=B=0 assigns to both, as in Dartmouth and HP BASIC
 
 char *source_file = "";
 char *input_file = "";
@@ -5044,9 +5045,10 @@ REDO_INPUT:
         int type = 0;
         value_t exp_val;
 
-        // in the HP dialect, A=B=C=0 assigns 0 to all three variables rather
-        // than storing the result of a comparison in A
-        if (string_slicing) {
+        // in the HP dialect, or with --multiple-assignment (Dartmouth),
+        // A=B=C=0 assigns 0 to all three variables rather than storing the
+        // result of a comparison in A
+        if (string_slicing || multiple_assignment) {
           expression_t *e = statement->parms.let.expression;
           list_t *targets = NULL;
           if (e->type == op && e->parms.op.opcode == '=' && e->parms.op.arity == 2 &&
