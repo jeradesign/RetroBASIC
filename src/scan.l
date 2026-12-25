@@ -323,7 +323,7 @@ NUM       { return NUM; }  // number of items type in a single INPUT, or VAL in 
           }
 
  /* string constants */
-\"[^"^\n]*[\"\n] {
+\"[^"\n]*[\"\n] {
             yytext[strlen(yytext) - 1] = '\0';
             yylval.s = str_new(yytext + 1);
             return STRING;
