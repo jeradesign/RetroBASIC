@@ -373,6 +373,7 @@ static variable_reference_t *function_result_variable(char *name)
 %token FILES ASSIGN READ_FILE /* HP data files */
 %token ELSE /* MS IF ... THEN ... ELSE */
 %token PRINT_AT /* TRS-80 PRINT @ position, */
+%token COT  /* cotangent (Dartmouth, DEC) */
 
 %%
 
@@ -2238,6 +2239,7 @@ fn_1:
   CLOG { $$ = CLOG;} |
   COS  { $$ = COS; } |
   COSH { $$ = COSH; } |
+  COT  { $$ = COT; } |
   _EOF  { $$ = _EOF; } |
   EXP  { $$ = EXP; } |
   FIX  { $$ = FIX; } |

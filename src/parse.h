@@ -241,7 +241,8 @@
      ASSIGN = 457,
      READ_FILE = 458,
      ELSE = 459,
-     PRINT_AT = 460
+     PRINT_AT = 460,
+     COT = 461
    };
 #endif
 /* Tokens.  */
@@ -448,6 +449,7 @@
 #define READ_FILE 458
 #define ELSE 459
 #define PRINT_AT 460
+#define COT 461
 
 
 
@@ -465,7 +467,7 @@ typedef union YYSTYPE
   variable_reference_t *variable;
 }
 /* Line 1529 of yacc.c.  */
-#line 469 "src/parse.tab.h"
+#line 471 "src/parse.tab.h"
 	YYSTYPE;
 # define yystype YYSTYPE /* obsolescent; will be withdrawn */
 # define YYSTYPE_IS_DECLARED 1

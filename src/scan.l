@@ -252,6 +252,7 @@ ASN       { return ASN; }
 ATN       { return ATN; }
 COS       { return COS; }
 COSH      { return COSH; }
+COT       { return COT; }
 CLOG      { return CLOG; } // CLG on Honeywell Series 60
 CSH       { return COSH; }
 EXP       { return EXP; }
