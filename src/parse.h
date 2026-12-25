@@ -100,137 +100,138 @@
      PUT_FILE = 316,
      _EOF = 317,
      CALL = 318,
-     CLS = 319,
-     CMD = 320,
-     OPTION = 321,
-     BASE = 322,
-     PEEK = 323,
-     POKE = 324,
-     INP = 325,
-     NULLS = 326,
-     POP = 327,
-     RANDOMIZE = 328,
-     SYS = 329,
-     VARLIST = 330,
-     PAUSE = 331,
-     WIDTH = 332,
-     PRESERVE = 333,
-     SLEEP = 334,
-     RESTORE = 335,
-     ABS = 336,
-     SGN = 337,
-     CLOG = 338,
-     EXP = 339,
-     LOG = 340,
-     SQR = 341,
-     PI = 342,
-     RND = 343,
-     INT = 344,
-     FIX = 345,
-     FRAC = 346,
-     ROUND = 347,
-     CINT = 348,
-     CSNG = 349,
-     CDBL = 350,
-     MOD = 351,
-     MOD_INT = 352,
-     DIV = 353,
-     MAX = 354,
-     MIN = 355,
-     COS = 356,
-     SIN = 357,
-     ATN = 358,
-     ACS = 359,
-     ASN = 360,
-     TAN = 361,
-     COSH = 362,
-     SINH = 363,
-     TANH = 364,
-     ASC = 365,
-     LEFT = 366,
-     MID = 367,
-     RIGHT = 368,
-     LEN = 369,
-     STR = 370,
-     VAL = 371,
-     CHR = 372,
-     SEG = 373,
-     SUBSTR = 374,
-     INSTR = 375,
-     INKEY = 376,
-     AND = 377,
-     OR = 378,
-     NOT = 379,
-     XOR = 380,
-     EQV = 381,
-     IMP = 382,
-     CMP_LE = 383,
-     CMP_GE = 384,
-     CMP_NE = 385,
-     HASH = 386,
-     STMT_SEP = 387,
-     ADR = 388,
-     FRE = 389,
-     SPC = 390,
-     TAB = 391,
-     POS = 392,
-     USR = 393,
-     LIN = 394,
-     TRAP = 395,
-     RESUME = 396,
-     ERROR = 397,
-     RAISE = 398,
-     BREAK = 399,
-     ERR = 400,
-     EL = 401,
-     ER = 402,
-     DEFSTR = 403,
-     DEFINT = 404,
-     DEFSNG = 405,
-     DEFDBL = 406,
-     CHANGE = 407,
-     CONVERT = 408,
-     UCASE = 409,
-     LCASE = 410,
-     STRNG = 411,
-     TIME = 412,
-     TIME_STR = 413,
-     CLK = 414,
-     HEX = 415,
-     OCT = 416,
-     BIN = 417,
-     HEXSTR = 418,
-     OCTSTR = 419,
-     BINSTR = 420,
-     UBOUND = 421,
-     LBOUND = 422,
-     LABEL = 423,
-     MAT = 424,
-     MATPRINT = 425,
-     MATINPUT = 426,
-     MATREAD = 427,
-     MATGET = 428,
-     MATPUT = 429,
-     MATZER = 430,
-     MATNUL = 431,
-     MATCON = 432,
-     MATIDN = 433,
-     MATTRN = 434,
-     MATINV = 435,
-     MATDET = 436,
-     MATADD = 437,
-     MATSUB = 438,
-     MATMUL = 439,
-     MATSCA = 440,
-     MATFIL = 441,
-     NUM = 442,
-     DATE_STR = 443,
-     IMAGE = 444,
-     ENTER = 445,
-     FILES = 446,
-     ASSIGN = 447,
-     READ_FILE = 448,
-     ELSE = 449
+     BEEP = 319,
+     CLS = 320,
+     CMD = 321,
+     OPTION = 322,
+     BASE = 323,
+     PEEK = 324,
+     POKE = 325,
+     INP = 326,
+     NULLS = 327,
+     POP = 328,
+     RANDOMIZE = 329,
+     SYS = 330,
+     VARLIST = 331,
+     PAUSE = 332,
+     WIDTH = 333,
+     PRESERVE = 334,
+     SLEEP = 335,
+     RESTORE = 336,
+     ABS = 337,
+     SGN = 338,
+     CLOG = 339,
+     EXP = 340,
+     LOG = 341,
+     SQR = 342,
+     PI = 343,
+     RND = 344,
+     INT = 345,
+     FIX = 346,
+     FRAC = 347,
+     ROUND = 348,
+     CINT = 349,
+     CSNG = 350,
+     CDBL = 351,
+     MOD = 352,
+     MOD_INT = 353,
+     DIV = 354,
+     MAX = 355,
+     MIN = 356,
+     COS = 357,
+     SIN = 358,
+     ATN = 359,
+     ACS = 360,
+     ASN = 361,
+     TAN = 362,
+     COSH = 363,
+     SINH = 364,
+     TANH = 365,
+     ASC = 366,
+     LEFT = 367,
+     MID = 368,
+     RIGHT = 369,
+     LEN = 370,
+     STR = 371,
+     VAL = 372,
+     CHR = 373,
+     SEG = 374,
+     SUBSTR = 375,
+     INSTR = 376,
+     INKEY = 377,
+     AND = 378,
+     OR = 379,
+     NOT = 380,
+     XOR = 381,
+     EQV = 382,
+     IMP = 383,
+     CMP_LE = 384,
+     CMP_GE = 385,
+     CMP_NE = 386,
+     HASH = 387,
+     STMT_SEP = 388,
+     ADR = 389,
+     FRE = 390,
+     SPC = 391,
+     TAB = 392,
+     POS = 393,
+     USR = 394,
+     LIN = 395,
+     TRAP = 396,
+     RESUME = 397,
+     ERROR = 398,
+     RAISE = 399,
+     BREAK = 400,
+     ERR = 401,
+     EL = 402,
+     ER = 403,
+     DEFSTR = 404,
+     DEFINT = 405,
+     DEFSNG = 406,
+     DEFDBL = 407,
+     CHANGE = 408,
+     CONVERT = 409,
+     UCASE = 410,
+     LCASE = 411,
+     STRNG = 412,
+     TIME = 413,
+     TIME_STR = 414,
+     CLK = 415,
+     HEX = 416,
+     OCT = 417,
+     BIN = 418,
+     HEXSTR = 419,
+     OCTSTR = 420,
+     BINSTR = 421,
+     UBOUND = 422,
+     LBOUND = 423,
+     LABEL = 424,
+     MAT = 425,
+     MATPRINT = 426,
+     MATINPUT = 427,
+     MATREAD = 428,
+     MATGET = 429,
+     MATPUT = 430,
+     MATZER = 431,
+     MATNUL = 432,
+     MATCON = 433,
+     MATIDN = 434,
+     MATTRN = 435,
+     MATINV = 436,
+     MATDET = 437,
+     MATADD = 438,
+     MATSUB = 439,
+     MATMUL = 440,
+     MATSCA = 441,
+     MATFIL = 442,
+     NUM = 443,
+     DATE_STR = 444,
+     IMAGE = 445,
+     ENTER = 446,
+     FILES = 447,
+     ASSIGN = 448,
+     READ_FILE = 449,
+     ELSE = 450
    };
 #endif
 /* Tokens.  */
@@ -295,137 +296,138 @@
 #define PUT_FILE 316
 #define _EOF 317
 #define CALL 318
-#define CLS 319
-#define CMD 320
-#define OPTION 321
-#define BASE 322
-#define PEEK 323
-#define POKE 324
-#define INP 325
-#define NULLS 326
-#define POP 327
-#define RANDOMIZE 328
-#define SYS 329
-#define VARLIST 330
-#define PAUSE 331
-#define WIDTH 332
-#define PRESERVE 333
-#define SLEEP 334
-#define RESTORE 335
-#define ABS 336
-#define SGN 337
-#define CLOG 338
-#define EXP 339
-#define LOG 340
-#define SQR 341
-#define PI 342
-#define RND 343
-#define INT 344
-#define FIX 345
-#define FRAC 346
-#define ROUND 347
-#define CINT 348
-#define CSNG 349
-#define CDBL 350
-#define MOD 351
-#define MOD_INT 352
-#define DIV 353
-#define MAX 354
-#define MIN 355
-#define COS 356
-#define SIN 357
-#define ATN 358
-#define ACS 359
-#define ASN 360
-#define TAN 361
-#define COSH 362
-#define SINH 363
-#define TANH 364
-#define ASC 365
-#define LEFT 366
-#define MID 367
-#define RIGHT 368
-#define LEN 369
-#define STR 370
-#define VAL 371
-#define CHR 372
-#define SEG 373
-#define SUBSTR 374
-#define INSTR 375
-#define INKEY 376
-#define AND 377
-#define OR 378
-#define NOT 379
-#define XOR 380
-#define EQV 381
-#define IMP 382
-#define CMP_LE 383
-#define CMP_GE 384
-#define CMP_NE 385
-#define HASH 386
-#define STMT_SEP 387
-#define ADR 388
-#define FRE 389
-#define SPC 390
-#define TAB 391
-#define POS 392
-#define USR 393
-#define LIN 394
-#define TRAP 395
-#define RESUME 396
-#define ERROR 397
-#define RAISE 398
-#define BREAK 399
-#define ERR 400
-#define EL 401
-#define ER 402
-#define DEFSTR 403
-#define DEFINT 404
-#define DEFSNG 405
-#define DEFDBL 406
-#define CHANGE 407
-#define CONVERT 408
-#define UCASE 409
-#define LCASE 410
-#define STRNG 411
-#define TIME 412
-#define TIME_STR 413
-#define CLK 414
-#define HEX 415
-#define OCT 416
-#define BIN 417
-#define HEXSTR 418
-#define OCTSTR 419
-#define BINSTR 420
-#define UBOUND 421
-#define LBOUND 422
-#define LABEL 423
-#define MAT 424
-#define MATPRINT 425
-#define MATINPUT 426
-#define MATREAD 427
-#define MATGET 428
-#define MATPUT 429
-#define MATZER 430
-#define MATNUL 431
-#define MATCON 432
-#define MATIDN 433
-#define MATTRN 434
-#define MATINV 435
-#define MATDET 436
-#define MATADD 437
-#define MATSUB 438
-#define MATMUL 439
-#define MATSCA 440
-#define MATFIL 441
-#define NUM 442
-#define DATE_STR 443
-#define IMAGE 444
-#define ENTER 445
-#define FILES 446
-#define ASSIGN 447
-#define READ_FILE 448
-#define ELSE 449
+#define BEEP 319
+#define CLS 320
+#define CMD 321
+#define OPTION 322
+#define BASE 323
+#define PEEK 324
+#define POKE 325
+#define INP 326
+#define NULLS 327
+#define POP 328
+#define RANDOMIZE 329
+#define SYS 330
+#define VARLIST 331
+#define PAUSE 332
+#define WIDTH 333
+#define PRESERVE 334
+#define SLEEP 335
+#define RESTORE 336
+#define ABS 337
+#define SGN 338
+#define CLOG 339
+#define EXP 340
+#define LOG 341
+#define SQR 342
+#define PI 343
+#define RND 344
+#define INT 345
+#define FIX 346
+#define FRAC 347
+#define ROUND 348
+#define CINT 349
+#define CSNG 350
+#define CDBL 351
+#define MOD 352
+#define MOD_INT 353
+#define DIV 354
+#define MAX 355
+#define MIN 356
+#define COS 357
+#define SIN 358
+#define ATN 359
+#define ACS 360
+#define ASN 361
+#define TAN 362
+#define COSH 363
+#define SINH 364
+#define TANH 365
+#define ASC 366
+#define LEFT 367
+#define MID 368
+#define RIGHT 369
+#define LEN 370
+#define STR 371
+#define VAL 372
+#define CHR 373
+#define SEG 374
+#define SUBSTR 375
+#define INSTR 376
+#define INKEY 377
+#define AND 378
+#define OR 379
+#define NOT 380
+#define XOR 381
+#define EQV 382
+#define IMP 383
+#define CMP_LE 384
+#define CMP_GE 385
+#define CMP_NE 386
+#define HASH 387
+#define STMT_SEP 388
+#define ADR 389
+#define FRE 390
+#define SPC 391
+#define TAB 392
+#define POS 393
+#define USR 394
+#define LIN 395
+#define TRAP 396
+#define RESUME 397
+#define ERROR 398
+#define RAISE 399
+#define BREAK 400
+#define ERR 401
+#define EL 402
+#define ER 403
+#define DEFSTR 404
+#define DEFINT 405
+#define DEFSNG 406
+#define DEFDBL 407
+#define CHANGE 408
+#define CONVERT 409
+#define UCASE 410
+#define LCASE 411
+#define STRNG 412
+#define TIME 413
+#define TIME_STR 414
+#define CLK 415
+#define HEX 416
+#define OCT 417
+#define BIN 418
+#define HEXSTR 419
+#define OCTSTR 420
+#define BINSTR 421
+#define UBOUND 422
+#define LBOUND 423
+#define LABEL 424
+#define MAT 425
+#define MATPRINT 426
+#define MATINPUT 427
+#define MATREAD 428
+#define MATGET 429
+#define MATPUT 430
+#define MATZER 431
+#define MATNUL 432
+#define MATCON 433
+#define MATIDN 434
+#define MATTRN 435
+#define MATINV 436
+#define MATDET 437
+#define MATADD 438
+#define MATSUB 439
+#define MATMUL 440
+#define MATSCA 441
+#define MATFIL 442
+#define NUM 443
+#define DATE_STR 444
+#define IMAGE 445
+#define ENTER 446
+#define FILES 447
+#define ASSIGN 448
+#define READ_FILE 449
+#define ELSE 450
 
 
 
@@ -443,7 +445,7 @@ typedef union YYSTYPE
   variable_reference_t *variable;
 }
 /* Line 1529 of yacc.c.  */
-#line 447 "src/parse.tab.h"
+#line 449 "src/parse.tab.h"
 	YYSTYPE;
 # define yystype YYSTYPE /* obsolescent; will be withdrawn */
 # define YYSTYPE_IS_DECLARED 1

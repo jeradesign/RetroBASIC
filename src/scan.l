@@ -202,6 +202,7 @@ TO        { return TO; }
 USING     { return USING; }
 
  /* extended statements found in some versions*/
+BEEP      { return BEEP; }    // sounds the bell, in GW-BASIC and others
 CALL      { return CALL; }    // used to call system functions in TI-99 and some other BASICs
 CLS       { return CLS; }     // clear screen, do not confuse with CLR or CLEAR
 CMD       { return CMD; }     // redirects output of PRINT to another device
