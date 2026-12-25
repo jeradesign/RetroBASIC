@@ -4928,7 +4928,7 @@ REDO_INPUT:
         // see if there is a stream parameter, if so, set the fp to that
         if (statement->parms.generic.generic_parameter != NULL) {
           int channel = floor(evaluate_expression(statement->parms.generic.generic_parameter).number);
-          FILE* fp = handle_for_channel(channel);
+          fp = handle_for_channel(channel);
           if (fp == NULL) {
             handle_error(ern_FILE_NOT_OPEN, "Attempt to LINPUT from a file that has not been OPENed");
             break;
