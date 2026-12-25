@@ -146,7 +146,7 @@ static expression_t *make_operator(int arity, int o)
   variable_reference_t *variable;
 }
 
-%type <l> program line statements
+%type <l> program line statements stmtgroup
 %type <l> printlist exprlist varlist slicelist deflist //assignlist
 %type <i> printsep binary_op comparison_op e2op term unary_op fn_0 fn_1 fn_2 fn_x
 %type <expression> expression expression0 expression1 expression2 expression3 expression35 expression4 function factor
@@ -385,24 +385,25 @@ else_part:
   ;
 
 statements:
-  statement
+  stmtgroup
   {
-    $$ = lst_prepend(NULL, $1);
+    $$ = $1;
   }
   |
-  statement ':' statements
+  stmtgroup ':' statements
   {
-    $$ = lst_prepend($3, $1);
+    $$ = lst_concat($1, $3);
   }
   |
-  statement STMT_SEP statements
+  stmtgroup STMT_SEP statements
   {
     // in the DEC dialects that separate statements with a backslash, a false
     // "IF ... THEN linenumber" goes on to the statement after the backslash
-    statement_t *s = $1;
+    list_t *last = lst_last_node($1);
+    statement_t *s = last ? last->data : NULL;
     if (s != NULL && s->type == IF)
       s->parms._if.continues = true;
-    $$ = lst_prepend($3, $1);
+    $$ = lst_concat($1, $3);
   }
   |
   statements QUOTEREM
@@ -413,6 +414,47 @@ statements:
   statements BANGREM
   {
     $$ = lst_prepend($1, NULL);
+  }
+  ;
+
+/* one statement, or the statements a BASIC-PLUS modifier expands it to:
+   S FOR I=A TO B [STEP C] runs S once for each I, the same as
+   FOR I=A TO B [STEP C] : S : NEXT I */
+stmtgroup:
+  statement
+  {
+    $$ = lst_prepend(NULL, $1);
+  }
+  |
+  statement FOR variable '=' expression TO expression
+  {
+    statement_t *loop = make_statement(FOR);
+    loop->parms._for.variable = $3;
+    loop->parms._for.begin = $5;
+    loop->parms._for.end = $7;
+    loop->parms._for.step = NULL;
+    statement_t *next = make_statement(NEXT);
+    next->parms.next = lst_prepend(NULL, $3);
+    $$ = lst_append(lst_append(lst_prepend(NULL, loop), $1), next);
+    
+    /* static analyser */
+    for_loops_total++;
+    for_loops_step_1++;
+  }
+  |
+  statement FOR variable '=' expression TO expression STEP expression
+  {
+    statement_t *loop = make_statement(FOR);
+    loop->parms._for.variable = $3;
+    loop->parms._for.begin = $5;
+    loop->parms._for.end = $7;
+    loop->parms._for.step = $9;
+    statement_t *next = make_statement(NEXT);
+    next->parms.next = lst_prepend(NULL, $3);
+    $$ = lst_append(lst_append(lst_prepend(NULL, loop), $1), next);
+    
+    /* static analyser */
+    for_loops_total++;
   }
   ;
 
