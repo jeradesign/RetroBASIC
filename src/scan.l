@@ -507,6 +507,13 @@ NUM       { return NUM; }  // number of items type in a single INPUT, or VAL in 
             return STRING;
           }
 
+ /* a quoted item with no closing quote runs to the end of the line, colons
+    and commas included, as it does in Microsoft BASIC */
+[ \t]*\"[^"\n]*/\n {
+            yylval.s = str_new(strchr(yytext, '"') + 1);
+            return STRING;
+          }
+
 [^,:\n]* {
             // eat any leading and trailing whitespace
             yytext = str_trim(yytext);
