@@ -511,6 +511,7 @@ NUM       { return NUM; }  // number of items type in a single INPUT, or VAL in 
     and commas included, as it does in Microsoft BASIC */
 [ \t]*\"[^"\n]*/\n {
             yylval.s = str_new(strchr(yytext, '"') + 1);
+            data_item_pending = 0;
             return STRING;
           }
 
