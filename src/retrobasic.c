@@ -5489,7 +5489,7 @@ EXIT_MAT_INPUT:
         
         // for a POP, we simply remove the entry
         if (stack_node != NULL) {
-          lst_remove_node_with_data(interpreter_state.runtime_stack, stack_node);
+          interpreter_state.runtime_stack = lst_remove_node_with_data(interpreter_state.runtime_stack, stack_node->data);
         }
       } // pop
         break;
@@ -5988,7 +5988,7 @@ EXIT_MAT_INPUT:
         stack_node = lst_last_node(interpreter_state.runtime_stack);
         while (stack_node != NULL && ((stack_entry_t *)stack_node->data)->type != gosub_entry) {
           previous_node = lst_previous(stack_node);
-          lst_remove_node_with_data(interpreter_state.runtime_stack, stack_node);
+          interpreter_state.runtime_stack = lst_remove_node_with_data(interpreter_state.runtime_stack, stack_node->data);
           stack_node = previous_node;
         }
         

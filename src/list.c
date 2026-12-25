@@ -432,7 +432,9 @@ list_t* lst_concat(list_t *first_list, list_t *second_list)
  */
 list_t* lst_remove_node(list_t *list, list_t* node)
 {
-  return lst_remove_node_with_data(list, node);
+  if (node == NULL)
+    return list;
+  return lst_remove_node_with_data(list, node->data);
 }
 
 /*
@@ -455,10 +457,12 @@ list_t* lst_remove_node_with_data(list_t *list, void* data)
   if (next_node != NULL)
     next_node->prev = prev_node;
 
+  int was_first = (current_node == list);
   free(current_node);
   
-  if (prev_node == NULL && next_node == NULL)
-    return NULL;
+  // if that was the first node, the list now starts at the next one (or is empty)
+  if (was_first)
+    return next_node;
   else
     return list;
 }
