@@ -5258,16 +5258,26 @@ REDO_INPUT:
             else
               len = POINTER_TO_INT(dest_dimensions->next->data);
 
-            // shared line buffer — read a new line only when the current one is exhausted
+            // the values come from one line; as in Dartmouth BASIC, a line that
+            // ends with & goes on to another, and NUM counts the values read
             char linebuf[MAX_INPUT_LENGTH];
             char *start = linebuf;
             char *buf_end = linebuf;  // start == buf_end means buffer is empty
             linebuf[0] = '\0';
+            bool first_line = true;
+            bool continued = false;
 
             // remember to skip zero
             for (int i = 1; i <= len; i++) {
-              // if the buffer is empty, read a new line
+              // skip the separators left before the end of the line
+              while (start < buf_end && (*start == ' ' || *start == ','))
+                start++;
+              // at the end of the line, stop unless it asked for more
               if (start >= buf_end) {
+                if (!first_line && !continued)
+                  break;
+                printf(first_line ? "? " : "?? ");
+                first_line = false;
                 fflush(stdout);
                 int r1 = raw_mode_input_line(linebuf, sizeof(linebuf));
                 if (r1 == -1) {
@@ -5277,14 +5287,23 @@ REDO_INPUT:
                 }
                 if (r1 <= 0)
                   exit(EXIT_FAILURE);
+                interpreter_state.cursor_column = 0;
                 // strip trailing newline (fgets non-TTY path includes it)
                 size_t blen = strlen(linebuf);
                 while (blen > 0 && (linebuf[blen-1] == '\n' || linebuf[blen-1] == '\r'))
                   linebuf[--blen] = '\0';
-                if (blen == 0)
-                  goto EXIT_MAT_INPUT;
+                // a final & continues the values on the next line
+                while (blen > 0 && linebuf[blen-1] == ' ')
+                  linebuf[--blen] = '\0';
+                continued = (blen > 0 && linebuf[blen-1] == '&');
+                if (continued)
+                  linebuf[--blen] = '\0';
                 start = linebuf;
                 buf_end = linebuf + blen;
+                if (blen == 0 && !continued)
+                  goto EXIT_MAT_INPUT;
+                i--;
+                continue;
               }
 
               // read one value from the current position in the buffer
