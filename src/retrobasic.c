@@ -5036,9 +5036,13 @@ EXIT_MAT_INPUT:
         /* C arrays are zero-indexed, not 1, so... */
         --n;
         
-        // in ANSI (and MS as it turns out), if the index is <1 or >the number of items, an error is returned
-        if (n < 0)
-          handle_error(ern_OVERFLOW, "Index value for ON less than 1");
+        // in Microsoft BASICs, Applesoft among them, an index of 0, like one past
+        // the end of the list, falls through to the next statement; only a
+        // negative index is an error
+        if (n < -1)
+          handle_error(ern_OVERFLOW, "Index value for ON is negative");
+        if (n == -1)
+          break;
         
         // try to get the nth item
         // an IF statement moves to the next line if the condition fails,
