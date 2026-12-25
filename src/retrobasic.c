@@ -125,6 +125,57 @@ static int line_for_statement(const list_t *s);
 static list_t *next_in_flow(list_t *statement);
 static int current_line(void);
 static int compute_first_line(void);
+/**
+ * Open the program a CHAIN names. HP programs name each other in
+ * capitals without an extension (CHAIN "TRADES"), while the files on
+ * disk are usually lowercase .bas files next to the running program.
+ * So, if @p name itself won't open, try it with ".bas" added, then
+ * lowercased, and each of those in the running program's directory.
+ * A leading "$", which names a program in HP's system library
+ * (CHAIN "$TRADES"), is dropped if the name won't open with it.
+ *
+ * @param name the file named by the CHAIN, after ~ expansion
+ * @param opened set to a malloc'd copy of the path that opened
+ * @return the open file, or NULL if none of the names opened
+ */
+static FILE *open_chained_program(const char *name, char **opened)
+{
+  size_t len = strlen(name);
+  char *lower = malloc(len + 1);
+  for (size_t i = 0; i <= len; i++)
+    lower[i] = (char)tolower((unsigned char)name[i]);
+  const char *names[] = { name, name, lower, lower };
+  const char *suffixes[] = { "", ".bas", ".bas", "" };
+
+  // the running program's directory, for names that aren't absolute
+  char *dir = NULL;
+  const char *slash = source_file ? strrchr(source_file, '/') : NULL;
+  if (slash != NULL && name[0] != '/') {
+    dir = malloc(slash - source_file + 2);
+    memcpy(dir, source_file, slash - source_file + 1);
+    dir[slash - source_file + 1] = '\0';
+  }
+
+  FILE *fp = NULL;
+  for (int d = 0; d < (dir ? 2 : 1) && fp == NULL; d++) {
+    const char *prefix = d ? dir : "";
+    for (int i = 0; i < 4 && fp == NULL; i++) {
+      char *path = malloc(strlen(prefix) + len + 5);
+      sprintf(path, "%s%s%s", prefix, names[i], suffixes[i]);
+      fp = fopen(path, "r");
+      if (fp != NULL)
+        *opened = path;
+      else
+        free(path);
+    }
+  }
+  free(lower);
+  free(dir);
+  if (fp == NULL && name[0] == '$' && name[1] != '\0')
+    fp = open_chained_program(name + 1, opened);
+  return fp;
+}
+
 static void perform_statement(list_t *statement_entry);
 
 /** @copydoc reseed_random */
@@ -3753,6 +3804,19 @@ static void perform_statement(list_t *statement_entry)
           path = strdup(filename_value.string);
         }
 
+        // open the new program first, so a bad name leaves this one running
+        char *opened = NULL;
+        FILE *fp = open_chained_program(path, &opened);
+        if (fp == NULL) {
+          char buffer[256];
+          snprintf(buffer, sizeof(buffer), "Unable to CHAIN from %s", path);
+          free(path);
+          handle_error(ern_FILE_NOT_OPEN, buffer);
+          break;
+        }
+        free(path);
+        path = opened;
+
         close_all_files();
         delete_noncommon_variables();
         delete_functions();
@@ -3761,15 +3825,6 @@ static void perform_statement(list_t *statement_entry)
         interpreter_state.runtime_stack = NULL;
         clear_error();
         interpreter_state.error_statement = NULL;
-
-        FILE *fp = fopen(path, "r");
-        if (fp == NULL) {
-          char buffer[256];
-          snprintf(buffer, sizeof(buffer), "Unable to CHAIN from %s", path);
-          free(path);
-          handle_error(ern_FILE_NOT_OPEN, buffer);
-          break;
-        }
 
         FILE *saved_yyin = yyin;
         yyin = fp;
