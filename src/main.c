@@ -69,6 +69,7 @@ static void print_help(char *argv[])
   puts("      --prompt: set the interactive prompt string (default is >)");
   puts("  -l, --dartmouth-loops: skip FOR loop body if bounds are exhausted (Dartmouth behavior)");
   puts("  -z, --zero-divide-warns: on division by zero, warn and go on with the largest number (MS-BASIC behavior)");
+  puts("      --trs80: RND(n) returns a whole number from 1 to n, and PRINT shows CHR$(192) to CHR$(255) as 0 to 63 spaces (TRS-80 Level II behavior)");
 }
 
 static struct option program_options[] =
@@ -91,6 +92,7 @@ static struct option program_options[] =
   {"no-run", no_argument, NULL, 'n'},
   {"dartmouth-loops", no_argument, NULL, 'l'},
   {"zero-divide-warns", no_argument, NULL, 'z'},
+  {"trs80", no_argument, NULL, 510},
   {0, 0, 0, 0}
 };
 
@@ -209,6 +211,10 @@ void parse_options(int argc, char *argv[])
         
       case 'z':
         zero_divide_warns = true;
+        break;
+        
+      case 510:
+        trs80_mode = true;
         break;
         
       default:

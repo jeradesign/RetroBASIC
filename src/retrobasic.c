@@ -80,6 +80,7 @@ bool ansi_on_boundaries = false;			// if the value for an ON statement <1 or >nu
 bool ansi_tab_behaviour = false;			// if a TAB < current column, ANSI inserts a CR, MS does not
 bool zero_divide_warns = false;			// division by zero warns and goes on (MS-BASIC behavior)
 bool dartmouth_loops = false;				// skip FOR loop body if bounds are exhausted (Dartmouth behavior)
+bool trs80_mode = false;						// TRS-80 Level II: RND(n) is 1 to n, CHR$(192-255) print as spaces
 
 char *source_file = "";
 char *input_file = "";
@@ -1612,6 +1613,14 @@ value_t evaluate_expression(const expression_t *expression)
             
           case RND:  // zero-arity, get a value between 0..<1
             result.number = ((double)rand() / (double)RAND_MAX); // don't forget the cast!
+            // TRS-80 Level II: RND(n) with n of 1 or more is a whole number from 1 to n
+            if (trs80_mode && expression->parms.op.p[0] != NULL) {
+              double n = floor(evaluate_expression(expression->parms.op.p[0]).number);
+              if (n >= 1.0) {
+                if (result.number >= 1.0) result.number = 0.0; // rand() can return RAND_MAX
+                result.number = floor(result.number * n) + 1.0;
+              }
+            }
             break;
 						
 						// TIME is the number of jiffies since the last restart, always 1/60 even on PAL.
@@ -2709,6 +2718,36 @@ static void print_wrapped(FILE *out, const char *s)
 /**
  * Handles the PRINT and PRINT USING statements, which can get complex.
  */
+
+/** TRS-80 Level II prints characters 192 to 255 as 0 to 63 spaces, its
+ * space compression codes. Returns a new string with them expanded, or the
+ * string itself when it has none.
+ */
+static char *trs80_expand_spaces(char *string)
+{
+  size_t length = 0;
+  bool found = false;
+  for (const unsigned char *c = (const unsigned char *)string; *c; c++) {
+    if (*c >= 192) {
+      length += *c - 192;
+      found = true;
+    } else
+      length++;
+  }
+  if (!found)
+    return string;
+  char *expanded = malloc(length + 1), *out = expanded;
+  for (const unsigned char *c = (const unsigned char *)string; *c; c++) {
+    if (*c >= 192)
+      for (int i = 0; i < *c - 192; i++)
+        *out++ = ' ';
+    else
+      *out++ = (char)*c;
+  }
+  *out = '\0';
+  return expanded;
+}
+
 static void print_value(value_t v, const char *format, FILE* fp)
 {
   // if the fp is null, use stdout
@@ -2778,15 +2817,18 @@ static void print_value(value_t v, const char *format, FILE* fp)
       case STRING:
         // printf will print "(null)" when used with a specifier, so...
         if (v.string) {
+          char *text = trs80_mode ? trs80_expand_spaces(v.string) : v.string;
           if (output_width > 0)
-            print_wrapped(out, v.string);
+            print_wrapped(out, text);
           else {
-            interpreter_state.cursor_column += fprintf(out, "%-s", v.string);
+            interpreter_state.cursor_column += fprintf(out, "%-s", text);
             // a newline inside the string (from LIN, or a TAB that wraps) starts a new line
-            char *nl = strrchr(v.string, '\n');
+            char *nl = strrchr(text, '\n');
             if (nl)
               interpreter_state.cursor_column = (int)strlen(nl + 1);
           }
+          if (text != v.string)
+            free(text);
         }
         break;
     }
