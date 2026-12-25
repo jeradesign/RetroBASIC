@@ -1008,8 +1008,10 @@ expression_t *function_expression(const variable_reference_t *function, expressi
     // now store the expression/formula
     storage->formula = expression;
     
-    // and insert it into storage
-		interpreter_state.functions = lst_insert_with_key_sorted(interpreter_state.functions, storage, function->name);
+    // and insert it into storage, under a copy of the name: delete_functions
+    // frees the keys, and the name belongs to the DEF statement, which RUN
+    // will execute again
+		interpreter_state.functions = lst_insert_with_key_sorted(interpreter_state.functions, storage, str_new(function->name));
   }
   
   // at this point we have either found or created the formula, so...
