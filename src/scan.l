@@ -221,12 +221,13 @@ EQV       { return EQV; }
 IMP       { return IMP; }
 
  /* comparison operators */
-\<=       { return CMP_LE; }
-=\<       { return CMP_LE; }
-\>=       { return CMP_GE; }
-=\>       { return CMP_GE; }
-\<\>      { return CMP_NE; }
-\>\<      { return CMP_NE; }
+ /* Applesoft ignores spaces inside these, and its LIST prints <> as "<  >" */
+\<[ \t]*=       { return CMP_LE; }
+=[ \t]*\<       { return CMP_LE; }
+\>[ \t]*=       { return CMP_GE; }
+=[ \t]*\>       { return CMP_GE; }
+\<[ \t]*\>      { return CMP_NE; }
+\>[ \t]*\<      { return CMP_NE; }
 #         { return HASH; } // use a separate token here to preserve it in LIST
 
  /* defs added in Extended BASIC */
