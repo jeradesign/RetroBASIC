@@ -353,8 +353,10 @@ NUM       { return NUM; }  // number of items type in a single INPUT, or VAL in 
             return NUMBER;
           }
 
- /* other numeric constants and line numbers */
-[0-9]*[0-9.][0-9]*([Ee][-+]?[0-9]+)? {
+ /* other numeric constants and line numbers; MS BASIC allows a
+    single (!) or double (#) precision suffix on a constant, as in
+    M=33000!, which strtod ignores */
+[0-9]*[0-9.][0-9]*([Ee][-+]?[0-9]+)?[!#]? {
             yylval.d = strtod(yytext, NULL);
             return NUMBER;
           }
