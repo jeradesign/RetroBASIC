@@ -41,7 +41,7 @@
 #define VERSION_STRING "3.1.0"
 
 /** retrobasic allows line numbers up to FF */
-#define MAX_LINE_NUMBER 65535
+#define MAX_LINE_NUMBER 100000 // lines 0 to 99999, as in Dartmouth and DEC BASIC
 
 /** defines the maximum length of an input/print */
 #define MAX_INPUT_LENGTH 132
