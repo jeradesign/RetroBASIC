@@ -421,6 +421,9 @@ int get_key(void)
   if (ch > 0) {
     if (buf[0] == 3 || buf[0] == 24)
       terminate_retrobasic(EXIT_SUCCESS);
+    // Return is CHR$(13) to INKEY$ and GET, but the terminal sends a line feed
+    if (buf[0] == '\n')
+      return '\r';
     return buf[0];
   }
   return 0;

@@ -4302,6 +4302,10 @@ static void perform_statement(list_t *statement_entry)
           if (fgets(buff, 2, fp) != buff)
             exit(EXIT_FAILURE);
           buff[1] = '\0';
+          // the Return key gives CHR$(13) in the BASICs that have GET, but
+          // the terminal (or a pipe) gives a line feed
+          if (fp == stdin && buff[0] == '\n')
+            buff[0] = '\r';
         }
         
         // get/make the storage entry for this variable
