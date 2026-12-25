@@ -5412,6 +5412,10 @@ EXIT_MAT_INPUT:
       } // open
       break;
         
+      case WIDTH:
+        // MS BASIC terminal width, ignored
+        break;
+
         // two different things here, if there are no paramters it pauses until
         // a key is hit, otherwise the parameter is the number of jiffies, which
         // we assume to be 1/6ths of a second

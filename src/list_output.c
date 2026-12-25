@@ -655,6 +655,10 @@ static char *statement_to_string(statement_t *statement)
       sb_append(&sb, "OPTION BASE ");
       append_expression(&sb, statement->parms.generic.generic_parameter, 0);
       break;
+    case WIDTH:
+      sb_append(&sb, "WIDTH ");
+      append_expression(&sb, statement->parms.generic.generic_parameter, 0);
+      break;
     case PAUSE:
       sb_append(&sb, "PAUSE");
       if (statement->parms.generic.generic_parameter) {

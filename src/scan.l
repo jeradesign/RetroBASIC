@@ -174,6 +174,8 @@ SYS       { return SYS; }     // same as CALL
 SYSTEM    { return SYS; }     // same as CALL
 VARLIST   { return VARLIST; }
 PAUSE     { return PAUSE; }
+LPRINT    { return PRINT; }  // MS BASIC line printer; printed to the console
+WIDTH     { return WIDTH; }  // MS BASIC terminal width; ignored
 PRESERVE  { return PRESERVE; }
 POP       { return POP; }
 DISPOSE   { return POP; }     // same as POP

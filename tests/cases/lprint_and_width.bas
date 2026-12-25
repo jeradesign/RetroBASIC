@@ -1,0 +1,6 @@
+10 REM MS BASIC: LPRINT goes to the console, WIDTH is ignored
+20 WIDTH 80
+30 LPRINT "A";
+40 LPRINT "B";"C"
+50 PRINT "D":WIDTH 40:LPRINT
+60 LPRINT "E"
