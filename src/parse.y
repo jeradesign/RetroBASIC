@@ -262,6 +262,7 @@ static expression_t *make_operator(int arity, int o)
 %token MATFIL /* fill an array with a value */
 
 %token NUM  /* introduced in Dartmouth for MAT INPUT, but we use it more generally */
+%token DATE_STR /* DAT$, the date as a string */
 
 %%
 
@@ -1783,6 +1784,7 @@ fn_0:
   RND { $$ = RND; } |
   TIME { $$ = TIME; } |
   TIME_STR { $$ = TIME_STR; } |
+  DATE_STR { $$ = DATE_STR; } |
   CLK { $$ = CLK; } |
   EL { $$ = EL; } |
   ER { $$ = ER; } |

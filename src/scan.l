@@ -178,6 +178,7 @@ INDEX     { return INSTR; } // also FIND and other variations
 SEG\$     { return MID; }
 SUBSTR\$  { return MID; }
 SUBSTRING\$  { return MID; }
+SST       { return MID; } // from PDP-11 BASIC
  /* aliases for MID found in some versions */
 INKEY\$   { return INKEY; }
 
@@ -248,6 +249,7 @@ TI\$      { return TIME_STR; }
 TI        { return TIME; }
 CLK       { return CLK; } // fractional hours since midnight
 CLK\$     { return TIME_STR; } // from BASIC-PLUS
+DAT\$     { return DATE_STR; } // from PDP-11 BASIC, the date as MM/DD/YY
 
  /* HEX, OCT and BIN conversions */
 BIN       { return BIN; }
