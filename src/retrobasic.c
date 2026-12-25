@@ -5683,6 +5683,12 @@ EXIT_MAT_INPUT:
 					int hold = fmt->suppress_both || fmt->suppress_cr || fmt->suppress_lf;
 					free(values);
 					format_free(fmt);
+					// as in a plain PRINT, a trailing ; or , after the last value
+					// also holds the cursor, PRINT USING "##";X;
+					list_t *last_item = lst_last_node(statement->parms.print.item_list);
+					printitem_t *last_pp = last_item ? (printitem_t *)last_item->data : NULL;
+					if (last_pp != NULL && last_pp->separator != 0)
+						hold = 1;
 					if (!hold) {
 						fprintf(fp, "\n");
 						interpreter_state.cursor_column = 0;
