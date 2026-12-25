@@ -32,6 +32,7 @@ Boston, MA 02111-1307, USA.  */
 #include "retrobasic.h"
 #include "strng.h"
 #include "parse.h"
+#include <ctype.h>
 
 #if defined(WIN32) || defined(_WIN32)
 #include <io.h>
@@ -44,11 +45,52 @@ int _isatty(int fd);
    comma. A comma, colon or line end that arrives then ends an empty item. */
 static int data_item_pending = 0;
 
+
+/* keywords that could otherwise be split by the crunched-code rule; see the
+   rule for the reason. The text is yytext, then the held character, then
+   what follows it in the buffer. */
+static int keyword_starts_here(const char *text, int len, char held)
+{
+  static const char *words[] = { "ABS", "ACS", "BYE", "CLS", "COS", "DET",
+    "FRE", "GET", "INT", "LET", "LIST", "LOG", "MAT", "NOT", "OCT", "POS",
+    "PUT", "SPA", "SYS", "TAN", "TO", NULL };
+  char buf[8];
+  int n = 0;
+  for (int i = 0; i < len && n < 7; i++)
+    buf[n++] = text[i];
+  if (n < 7)
+    buf[n++] = held;
+  for (const char *rest = text + len + 1; n < 7 && *rest; rest++)
+    buf[n++] = *rest;
+  buf[n] = '\0';
+  for (int i = 0; words[i]; i++) {
+    const char *w = words[i];
+    int k = 0;
+    while (w[k] && buf[k] && toupper((unsigned char)buf[k]) == w[k])
+      k++;
+    if (w[k] == '\0' && k > len)
+      return 1;
+  }
+  return 0;
+}
+
+/* the action for the crunched-code rules. Each head has a fixed length, so
+   flex can find where the trailing keyword starts. But a keyword that starts
+   at the name's first letter wins, as in "1TOR(K)" (TO R) or "TAND" (TAN D),
+   so give way when the text here begins one. */
+#define CRUNCHED_NAME \
+  do { \
+    if (keyword_starts_here(yytext, yyleng, yy_hold_char)) \
+      REJECT; \
+    yylval.s = str_new(yytext); \
+    return VARIABLE_NAME; \
+  } while (0)
 %}
 
 %option noyywrap
 %option caseless
 %option yylineno
+%option reject
  //%option nodefault
 
 %x DATA_STATEMENT
@@ -334,6 +376,14 @@ NUM       { return NUM; }  // number of items type in a single INPUT, or VAL in 
             yylval.s = str_new(yytext);
             return VARIABLE_NAME;
           }
+
+ /* crunched code: in "IFA=BTHEN" or "U-C=XANDV" the name stops where a
+    keyword begins, as in Microsoft's tokenizer. The keyword is trailing
+    context, so it counts toward the longest match but is scanned next. */
+[A-Za-z@]/(AND|OR|THEN|TO|STEP|GOTO|GOSUB|ELSE) { CRUNCHED_NAME; }
+[A-Za-z@][\$%\!#]/(AND|OR|THEN|TO|STEP|GOTO|GOSUB|ELSE) { CRUNCHED_NAME; }
+[A-Za-z@][A-Za-z0-9_]/(AND|OR|THEN|TO|STEP|GOTO|GOSUB|ELSE) { CRUNCHED_NAME; }
+[A-Za-z@][A-Za-z0-9_][\$%\!#]/(AND|OR|THEN|TO|STEP|GOTO|GOSUB|ELSE) { CRUNCHED_NAME; }
 
  /* string constants */
 \"[^"\n]*[\"\n] {
