@@ -3860,6 +3860,14 @@ static void perform_statement(list_t *statement_entry)
 
         interpreter_post_parse();
 
+        // HP mode: the chained program's DIMs are declarations too, in force
+        // from its first statement (COM arrays carried over keep their bounds)
+        if (string_slicing) {
+          predeclare_dims();
+          if (interpreter_state.error_num != 0)
+            break;
+        }
+
         list_t *start_statement = NULL;
         if (statement->parms.generic.generic_parameter2) {
           value_t line_target = evaluate_expression(statement->parms.generic.generic_parameter2);
@@ -4137,7 +4145,12 @@ static void perform_statement(list_t *statement_entry)
             break;
           }
 
-          if (var->subscripts == NULL) {
+          // in HP BASIC a scalar and an array may share a name (Star Trader
+          // has COM ...,Q,... and DIM Q[6]); here they share the storage, and
+          // in HP mode the array's DIM has already run (see predeclare_dims)
+          if (var->subscripts == NULL && string_slicing) {
+            // nothing to check
+          } else if (var->subscripts == NULL) {
             if (storage->actual_dimensions != NULL && lst_length(storage->actual_dimensions) > 0) {
               handle_error(ern_TYPE_MISMATCH, "COMMON scalar conflicts with existing array");
               break;
