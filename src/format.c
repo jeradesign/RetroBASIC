@@ -314,7 +314,8 @@ char* format_apply_values(const format_string_t *fmt,
                          const format_value_t *values,
                          int num_values)
 {
-    if (!fmt || !values || num_values < 1) {
+    /* an image of literals alone needs no values */
+    if (!fmt || num_values < 0 || (num_values > 0 && !values)) {
         return NULL;
     }
     
@@ -507,12 +508,16 @@ static format_string_t* parse_hp_format(const char *format_str)
         }
         
         if (c == '/') {
-            /* Line break */
+            /* Line break: HP starts a new line here */
             format_spec_t br;
-            br.type = SPEC_TYPE_SPACING;
-            br.detail.spacing.variant = SPACE_BLANKS;
-            br.detail.spacing.count = 2;  /* CR+LF representation */
-            br.detail.spacing.suppress_cr = 0;
+            br.type = SPEC_TYPE_LITERAL;
+            br.detail.literal.text = (char*)malloc(2);
+            if (!br.detail.literal.text) {
+                format_free(fmt);
+                return NULL;
+            }
+            strcpy(br.detail.literal.text, "\n");
+            br.detail.literal.length = 1;
             
             if (fmt->num_specs >= fmt->capacity) {
                 fmt->capacity *= 2;

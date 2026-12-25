@@ -221,7 +221,8 @@
      MATSCA = 437,
      MATFIL = 438,
      NUM = 439,
-     DATE_STR = 440
+     DATE_STR = 440,
+     IMAGE = 441
    };
 #endif
 /* Tokens.  */
@@ -408,6 +409,7 @@
 #define MATFIL 438
 #define NUM 439
 #define DATE_STR 440
+#define IMAGE 441
 
 
 
@@ -425,7 +427,7 @@ typedef union YYSTYPE
   variable_reference_t *variable;
 }
 /* Line 1529 of yacc.c.  */
-#line 429 "src/parse.tab.h"
+#line 431 "src/parse.tab.h"
 	YYSTYPE;
 # define yystype YYSTYPE /* obsolescent; will be withdrawn */
 # define YYSTYPE_IS_DECLARED 1

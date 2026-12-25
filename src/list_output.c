@@ -492,6 +492,11 @@ static char *statement_to_string(statement_t *statement)
       if (statement->parms.rem)
         sb_append(&sb, statement->parms.rem);
       break;
+    case IMAGE:
+      sb_append(&sb, "IMAGE");
+      if (statement->parms.rem)
+        sb_append(&sb, statement->parms.rem);
+      break;
     case BYE:
       sb_append(&sb, "BYE");
       break;

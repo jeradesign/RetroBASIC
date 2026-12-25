@@ -70,6 +70,7 @@ static int data_item_pending = 0;
     https://stackoverflow.com/questions/59117309/rest-of-line-in-bison/59122569#59122569
   */
 REM.*     { yylval.s = str_new(str_copy(yytext + 3, yyleng - 3)); return REM; }
+IMAGE.*   { yylval.s = str_new(str_copy(yytext + 5, yyleng - 5)); return IMAGE; } // HP format line for PRINT USING
 '.*       { yylval.s = str_new(str_copy(yytext + 1, yyleng - 1)); return QUOTEREM; } // short form in MS
 !.*       { yylval.s = str_new(str_copy(yytext + 1, yyleng - 1)); return BANGREM; }  // later MS allow bang as well
 BYE       { return BYE; }   // also SYSTEM and GOODBYE

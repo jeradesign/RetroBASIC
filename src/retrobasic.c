@@ -131,6 +131,19 @@ static void delete_noncommon_variables(void);
 static void free_variable_storage(variable_storage_t *storage);
 static void delete_functions(void);
 static void delete_lines(void);
+
+/* write text from PRINT USING, keeping track of the cursor column */
+static void print_using_text(FILE *fp, const char *text)
+{
+  if (text == NULL)
+    return;
+  fprintf(fp, "%s", text);
+  const char *nl = strrchr(text, '\n');
+  if (nl)
+    interpreter_state.cursor_column = (int)strlen(nl + 1);
+  else
+    interpreter_state.cursor_column += (int)strlen(text);
+}
 static void clear_variables(void);
 static void clear_stack(void);
 static void clear_error(void);
@@ -5318,10 +5331,24 @@ EXIT_MAT_INPUT:
 				// see if the list has a formatter, and set up the format string or set it to default
 				value_t format_string;
 				format_string.type = STRING;
-				if (statement->parms.print.format)
+				format_string.string = NULL;
+				if (statement->parms.print.format) {
 					format_string = evaluate_expression(statement->parms.print.format);
-				else
-					format_string.string = NULL;
+					// HP: PRINT USING linenumber takes its format from the IMAGE on that line
+					if (format_string.type == NUMBER) {
+						int image_line = (int)format_string.number;
+						list_t *image_node = (image_line >= 0 && image_line < MAX_LINE_NUMBER) ? interpreter_state.lines[image_line] : NULL;
+						statement_t *image = image_node ? image_node->data : NULL;
+						if (image == NULL || image->type != IMAGE) {
+							handle_error(ern_NO_SUCH_LINE, "PRINT USING refers to a line that is not an IMAGE");
+							break;
+						}
+						format_string.type = STRING;
+						format_string.string = image->parms.rem;
+						while (format_string.string && isspace((unsigned char)*format_string.string))
+							format_string.string++;
+					}
+				}
 				
 				// if there's a format string, use the format.c library to handle it
 				if (format_string.string != NULL && strlen(format_string.string) > 0) {
@@ -5333,17 +5360,28 @@ EXIT_MAT_INPUT:
 					
 					// Collect all values from the print list
 					int num_values = 0;
-					format_value_t *values = (format_value_t*)malloc(sizeof(format_value_t) * lst_length(statement->parms.print.item_list));
+					format_value_t *values = (format_value_t*)malloc(sizeof(format_value_t) * (lst_length(statement->parms.print.item_list) + 1));
 					if (!values) {
 						format_free(fmt);
 						handle_error(ern_OUT_OF_MEMORY, "Not enough memory for formatted output");
 					}
 					
-					// Evaluate each expression in the print list
+					// Evaluate each expression in the print list. HP's print functions LIN, SPA
+					// and TAB are not values for the image: they act on the output directly.
+					// Those before the first value are output first, any others afterwards.
+					char *after = str_new("");
 					for (list_t *I = statement->parms.print.item_list; I != NULL; I = lst_next(I)) {
 						pp = I->data;
 						if (pp->expression != NULL) {
 							value_t val = evaluate_expression(pp->expression);
+							expression_t *e = pp->expression;
+							if (e->type == op && (e->parms.op.opcode == LIN || e->parms.op.opcode == SPC || e->parms.op.opcode == TAB)) {
+								if (num_values == 0)
+									print_using_text(fp, val.string);
+								else
+									str_append(after, val.string);
+								continue;
+							}
 							values[num_values].type = (val.type == STRING) ? 1 : 0;
 							if (val.type == STRING) {
 								values[num_values].value.string = val.string;
@@ -5357,18 +5395,20 @@ EXIT_MAT_INPUT:
 					// Apply format and get the result
 					char *formatted = format_apply_values(fmt, values, num_values);
 					if (formatted) {
-						fprintf(fp, "%s", formatted);
-						interpreter_state.cursor_column += strlen(formatted);
+						print_using_text(fp, formatted);
 						free(formatted);
 					}
+					print_using_text(fp, after);
+					free(after);
 					
+					// Handle carriage control: an image that starts with #, + or - holds the cursor
+					int hold = fmt->suppress_both || fmt->suppress_cr || fmt->suppress_lf;
 					free(values);
 					format_free(fmt);
-					
-					// Handle carriage control - check for suppression flags
-					// For now, always add newline unless the format ended with + or -
-					fprintf(fp, "\n");
-					interpreter_state.cursor_column = 0;
+					if (!hold) {
+						fprintf(fp, "\n");
+						interpreter_state.cursor_column = 0;
+					}
 				}
 				// No format string, use traditional PRINT behavior
 				else {
@@ -5540,6 +5580,7 @@ EXIT_MAT_INPUT:
       case REM:
       case QUOTEREM:
       case BANGREM:
+      case IMAGE:
         break;
         
       case RESTORE:
