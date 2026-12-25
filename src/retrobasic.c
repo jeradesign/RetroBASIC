@@ -144,6 +144,14 @@ static void print_using_text(FILE *fp, const char *text)
   else
     interpreter_state.cursor_column += (int)strlen(text);
 }
+
+/* the value of a true comparison: -1 as in most BASICs, but 1 in HP's (string slicing) */
+static double truth(int condition)
+{
+  if (!condition)
+    return 0;
+  return string_slicing ? 1 : -1;
+}
 static void clear_variables(void);
 static void clear_stack(void);
 static void clear_error(void);
@@ -1728,7 +1736,11 @@ value_t evaluate_expression(const expression_t *expression)
             result.number = -a;
             break;
           case NOT:
-            result.number = ~(int)a;
+            // HP's NOT is logical, not bitwise
+            if (string_slicing)
+              result.number = truth(a == 0);
+            else
+              result.number = ~(int)a;
             break;
           case ABS:
             if (parameters[0].type == STRING) {
@@ -2248,46 +2260,53 @@ value_t evaluate_expression(const expression_t *expression)
             break;
           case '=':
             if (parameters[0].type >= NUMBER)
-              result = double_to_value(-(a == b));
+              result = double_to_value(truth(a == b));
             else
-              result = double_to_value(-!strcmp(parameters[0].string ? parameters[0].string : "", parameters[1].string ? parameters[1].string : ""));
+              result = double_to_value(truth(!strcmp(parameters[0].string ? parameters[0].string : "", parameters[1].string ? parameters[1].string : "")));
             break;
           case '<':
 						if (parameters[0].type >= NUMBER)
-							result = double_to_value(-(a < b));
+							result = double_to_value(truth(a < b));
 						else
-							result = double_to_value(strcmp(parameters[0].string ? parameters[0].string : "", parameters[1].string ? parameters[1].string : "") < 0 ? -1 : 0);
+							result = double_to_value(truth(strcmp(parameters[0].string ? parameters[0].string : "", parameters[1].string ? parameters[1].string : "") < 0));
 						break;
           case '>':
 						if (parameters[0].type >= NUMBER)
-							result = double_to_value(-(a > b));
+							result = double_to_value(truth(a > b));
 						else
-							result = double_to_value(strcmp(parameters[0].string ? parameters[0].string : "", parameters[1].string ? parameters[1].string : "") > 0 ? -1 : 0);
+							result = double_to_value(truth(strcmp(parameters[0].string ? parameters[0].string : "", parameters[1].string ? parameters[1].string : "") > 0));
 						break;
           case CMP_LE:
 						if (parameters[0].type >= NUMBER)
-							result = double_to_value(-(a <= b));
+							result = double_to_value(truth(a <= b));
 						else
-							result = double_to_value(strcmp(parameters[0].string ? parameters[0].string : "", parameters[1].string ? parameters[1].string : "") <= 0 ? -1 : 0);
+							result = double_to_value(truth(strcmp(parameters[0].string ? parameters[0].string : "", parameters[1].string ? parameters[1].string : "") <= 0));
 						break;
           case CMP_GE:
 						if (parameters[0].type >= NUMBER)
-							result = double_to_value(-(a >= b));
+							result = double_to_value(truth(a >= b));
 						else
-							result = double_to_value(strcmp(parameters[0].string ? parameters[0].string : "", parameters[1].string ? parameters[1].string : "") >= 0 ? -1 : 0);
+							result = double_to_value(truth(strcmp(parameters[0].string ? parameters[0].string : "", parameters[1].string ? parameters[1].string : "") >= 0));
 						break;
           case CMP_NE:
           case HASH:
 						if (parameters[0].type >= NUMBER)
-							result = double_to_value(-(a != b));
+							result = double_to_value(truth(a != b));
 						else
-							result = double_to_value(strcmp(parameters[0].string ? parameters[0].string : "", parameters[1].string ? parameters[1].string : "") != 0 ? -1 : 0);
+							result = double_to_value(truth(strcmp(parameters[0].string ? parameters[0].string : "", parameters[1].string ? parameters[1].string : "") != 0));
 						break;
           case AND:
-            result = double_to_value((int)a & (int)b);
+            // HP's AND and OR are logical, not bitwise
+            if (string_slicing)
+              result = double_to_value(truth(a != 0 && b != 0));
+            else
+              result = double_to_value((int)a & (int)b);
             break;
           case OR:
-            result = double_to_value((int)a | (int)b);
+            if (string_slicing)
+              result = double_to_value(truth(a != 0 || b != 0));
+            else
+              result = double_to_value((int)a | (int)b);
             break;
           case XOR:
             result = double_to_value((int)a ^ (int)b);
