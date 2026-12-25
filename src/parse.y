@@ -50,6 +50,25 @@ static statement_t *make_statement(int t)
   return new;
 }
 
+/* fills in an IF that has no THEN. A lone GOTO to a line number becomes a
+   THEN to that line, as IF X GOTO 100 always was, and moves from the GOTO
+   count to the THEN count of the static analyzer */
+static void if_without_then(statement_t *new, expression_t *condition, list_t *statements)
+{
+  new->parms._if.condition = condition;
+  new->parms._if.then_expression = statements;
+  new->parms._if.then_linenumber = 0;
+  if (lst_length(statements) == 1) {
+    statement_t *only = lst_first_node(statements)->data;
+    if (only != NULL && only->type == GOTO && only->parms._goto->type == number) {
+      new->parms._if.then_expression = NULL;
+      new->parms._if.then_linenumber = only->parms._goto->parms.number;
+      linenum_goto_totals--;
+      linenum_then_goto_totals++;
+    }
+  }
+}
+
 static expression_t *make_expression(expression_type_t t)
 {
   expression_t *new = calloc(1, sizeof(*new));
@@ -766,26 +785,6 @@ statement:
     }
   }
   |
-  IF expression GOTO NUMBER // this alternate form is seen in some BASICs like Bally and MS
-  {
-    statement_t *new = make_statement(IF);
-    new->parms._if.condition = $2;
-    new->parms._if.then_expression = NULL;
-    new->parms._if.then_linenumber = $4;
-    $$ = new;
-    
-    /* static analyzer */
-    linenum_then_goto_totals++;
-    linenum_constants_total++;
-    if ($2->parms.number == errline) {
-      linenum_same_line++;
-    } else if ($2->parms.number > errline) {
-      linenum_forwards++;
-    } else {
-      linenum_backwards++;
-    }
-  }
-  |
   IF expression THEN statements // yes, statement**s**, they all run or don't run as a group in MS
   {
     statement_t *new = make_statement(IF);
@@ -810,6 +809,23 @@ statement:
     new->parms._if.condition = $2;
     new->parms._if.then_expression = $4;
     new->parms._if.then_linenumber = 0;
+    $$ = new;
+  }
+  |
+  /* THEN can be left out before a statement, as in TRS-80 Level II BASIC.
+     This also covers IF X GOTO 100, seen in some BASICs like Bally and MS,
+     which if_without_then treats like IF X THEN 100 */
+  IF expression statements
+  {
+    statement_t *new = make_statement(IF);
+    if_without_then(new, $2, $3);
+    $$ = new;
+  }
+  |
+  IF expression statements else_part
+  {
+    statement_t *new = $4;
+    if_without_then(new, $2, $3);
     $$ = new;
   }
   |
