@@ -178,6 +178,8 @@ typedef struct statement_struct {
       expression_t *condition;
       list_t *then_expression;
       int then_linenumber; // implicit goto case
+      list_t *else_expression; // statements after ELSE, if any
+      int else_linenumber; // ELSE followed by a line number
     } _if;
     list_t *input;
     struct {

@@ -156,6 +156,7 @@ CONT      { return CONT; }
 STEP      { return STEP; }
 STOP      { return STOP; }
 THEN      { return THEN; }
+ELSE      { return ELSE; }
 TO        { return TO; }
 USING     { return USING; }
 

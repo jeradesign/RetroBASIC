@@ -2881,12 +2881,16 @@ static void link_then_statements(list_t *statement_list)
 {
   for (list_t *node = statement_list; node != NULL; node = lst_next(node)) {
     statement_t *ps = node->data;
-    if (ps == NULL || ps->type != IF || ps->parms._if.then_expression == NULL)
+    if (ps == NULL || ps->type != IF)
       continue;
     for (list_t *then_node = ps->parms._if.then_expression; then_node != NULL; then_node = lst_next(then_node))
       if (then_node->data != NULL)
         ((statement_t *)then_node->data)->then_parent = node;
+    for (list_t *else_node = ps->parms._if.else_expression; else_node != NULL; else_node = lst_next(else_node))
+      if (else_node->data != NULL)
+        ((statement_t *)else_node->data)->then_parent = node;
     link_then_statements(ps->parms._if.then_expression);
+    link_then_statements(ps->parms._if.else_expression);
   }
 }
 
@@ -4252,6 +4256,13 @@ static void perform_statement(list_t *statement_entry)
             // if the THEN is not an expression, jump to that line
             interpreter_state.next_statement = find_line(statement->parms._if.then_linenumber);
           }
+        } else if (statement->parms._if.else_expression) {
+          // ELSE statements run like THEN statements, then carry on after the IF
+          list_t *first_else = skip_empty_statements(statement->parms._if.else_expression);
+          if (first_else != NULL)
+            interpreter_state.next_statement = first_else;
+        } else if (statement->parms._if.else_linenumber) {
+          interpreter_state.next_statement = find_line(statement->parms._if.else_linenumber);
         }
       }
         break;
