@@ -776,8 +776,13 @@ either_t* variable_value(const variable_reference_t *variable, int *type)
   } // looking for slicing
 
   // all done, return the value at that index
-  if (isArray)
+  if (isArray) {
+    // array slots are calloc'ed, so a string element that has never been
+    // assigned is NULL; give it an empty string, as a new scalar gets
+    if (storage->type == STRING && storage->array[index].string == NULL)
+      storage->array[index].string = str_new("");
     return &storage->array[index];
+  }
   else
     return &storage->value[0];
 }
