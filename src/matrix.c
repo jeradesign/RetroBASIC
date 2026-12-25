@@ -86,6 +86,20 @@ bool redim_matrix_to_size(variable_reference_t *destination_ref, int x, int y)
   return true;
 }
 
+/**
+ * Gives an array that has not been used yet the default size, ten elements in one
+ * dimension, so that MAT A=ZER or MAT A=CON works before any A(I) has been seen.
+ *
+ * @param destination_store The storage for the array.
+ */
+static void default_vector_if_unused(variable_storage_t *destination_store)
+{
+  if (destination_store == NULL || destination_store->actual_dimensions != NULL)
+    return;
+  destination_store->actual_dimensions = lst_append(NULL, INT_TO_POINTER(10));
+  destination_store->array = calloc(11, sizeof(destination_store->value[0]));
+}
+
 void matrix_fill_num(statement_t *statement, double fill_value)
 {
   list_t *use_dimensions;
@@ -109,6 +123,7 @@ void matrix_fill_num(statement_t *statement, double fill_value)
   }
   // ...otherwise use the ones in the original array
   else {
+    default_vector_if_unused(destination_store);
     use_dimensions = destination_store->actual_dimensions;
   }
     
@@ -193,6 +208,7 @@ void matrix_fill_str(statement_t *statement, char *fill_value)
   }
   // ...otherwise use the ones in the original array
   else {
+    default_vector_if_unused(destination_store);
     use_dimensions = destination_store->actual_dimensions;
   }
     
