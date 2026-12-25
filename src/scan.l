@@ -350,6 +350,7 @@ NUM       { return NUM; }  // number of items type in a single INPUT, or VAL in 
             yytext = str_trim(yytext);
             yytext = str_unquote(yytext);
             yylval.s = str_new(yytext);
+            data_item_pending = 0;
             return STRING;
           }
 
