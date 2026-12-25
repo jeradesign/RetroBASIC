@@ -3670,8 +3670,11 @@ static void perform_statement(list_t *statement_entry)
               }
             }
 
-            int ignore = 0;
-            variable_value(var, &ignore);
+            // like DIM, an HP string COM like A$[72] only sets the maximum length
+            if (!is_hp_slice(var)) {
+              int ignore = 0;
+              variable_value(var, &ignore);
+            }
           }
 
           storage->common = true;
