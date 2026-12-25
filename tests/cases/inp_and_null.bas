@@ -1,0 +1,5 @@
+10 REM MS BASIC hardware statements: NULL is ignored, INP returns 0
+20 NULL 1
+30 IF INP(1)=13 THEN 30
+40 PRINT INP(255)
+50 POKE 1229,2:NULL 0:PRINT "DONE"

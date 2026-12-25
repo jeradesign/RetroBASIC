@@ -158,6 +158,8 @@ static expression_t *make_operator(int arity, int o)
 %token BASE
 %token PEEK
 %token POKE
+%token INP
+%token NULLS
 %token POP
 %token RANDOMIZE
 %token SYS
@@ -1121,6 +1123,13 @@ statement:
     $$ = new;
   }
   |
+  NULLS expression
+  {
+    statement_t *new = make_statement(NULLS);
+    new->parms.generic.generic_parameter = $2;
+    $$ = new;
+  }
+  |
   POKE expression ',' expression
   {
     statement_t *new = make_statement(POKE);
@@ -1907,6 +1916,7 @@ fn_1:
   LOG  { $$ = LOG; } |
   OCT  { $$ = OCT; } |
   OCTSTR { $$ = OCTSTR; } |
+  INP { $$ = INP;} |
   PEEK { $$ = PEEK;} |
   SGN  { $$ = SGN; } |
   SIN  { $$ = SIN; } |
