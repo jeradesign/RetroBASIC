@@ -6044,6 +6044,8 @@ EXIT_MAT_INPUT:
 				value_t format_string;
 				format_string.type = STRING;
 				format_string.string = NULL;
+				// an IMAGE line is always an HP format, whatever characters it holds
+				format_dialect_t format_dialect = DIALECT_MSBASIC80;
 				if (statement->parms.print.format) {
 					format_string = evaluate_expression(statement->parms.print.format);
 					// HP: PRINT USING linenumber takes its format from the IMAGE on that line
@@ -6057,6 +6059,7 @@ EXIT_MAT_INPUT:
 						}
 						format_string.type = STRING;
 						format_string.string = image->parms.rem;
+						format_dialect = DIALECT_HP;
 						while (format_string.string && isspace((unsigned char)*format_string.string))
 							format_string.string++;
 					}
@@ -6065,7 +6068,7 @@ EXIT_MAT_INPUT:
 				// if there's a format string, use the format.c library to handle it
 				if (format_string.string != NULL && strlen(format_string.string) > 0) {
 					// Parse the format string
-					format_string_t *fmt = format_parse(format_string.string, DIALECT_HP);
+					format_string_t *fmt = format_parse(format_string.string, format_dialect);
 					if (fmt == NULL) {
 						handle_error(ern_SYNTAX_ERROR, "Invalid format string in PRINT USING");
 					}

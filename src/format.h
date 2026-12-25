@@ -76,7 +76,8 @@ typedef enum {
     INT_NORMAL,           /**< # placeholder */
     INT_ASTERISK,         /**< ** asterisk fill */
     INT_DOLLAR,           /**< $$ dollar prefix */
-    INT_ASTERISK_DOLLAR   /**< **$ combined */
+    INT_ASTERISK_DOLLAR,  /**< **$ combined */
+    INT_HP_GROUPED        /**< HP digits with blanks (X) between them */
 } int_format_variant_t;
 
 /**
@@ -123,6 +124,7 @@ typedef struct {
             sign_placement_t sign_pos;
             int has_comma;            /**< 1 if thousands separator present */
             int percent_overflow;     /**< 1 if % indicator present */
+            unsigned long long blank_mask; /**< INT_HP_GROUPED: bit k set puts a blank before digit k */
         } integer;
         
         /* SPEC_TYPE_FIXED */
@@ -217,7 +219,8 @@ typedef struct {
  * the appropriate parser (HP TimeShare, MS-BASIC-80, or QBasic).
  *
  * @param format_str The format string to parse
- * @param dialect_hint Suggested dialect (can be overridden by format detection)
+ * @param dialect_hint DIALECT_HP to parse as an HP IMAGE; any other value lets the
+ *                     format string decide
  * @return Allocated format_string_t on success, or NULL on parse error
  */
 format_string_t* format_parse(const char *format_str, format_dialect_t dialect_hint);
