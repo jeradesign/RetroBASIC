@@ -1883,6 +1883,8 @@ fn_0:
  /* arity-1 functions */
 fn_1:
   ABS { $$ =  ABS; } |
+  ACS  { $$ = ACS; } |
+  ASN  { $$ = ASN; } |
   ADR  { $$ = ADR; } |
   ATN  { $$ = ATN; } |
   BIN  { $$ = BIN; } |
@@ -1890,6 +1892,7 @@ fn_1:
   CHR  { $$ = CHR; } |
   CLOG { $$ = CLOG;} |
   COS  { $$ = COS; } |
+  COSH { $$ = COSH; } |
   _EOF  { $$ = _EOF; } |
   EXP  { $$ = EXP; } |
   FIX  { $$ = FIX; } |
@@ -1907,10 +1910,13 @@ fn_1:
   PEEK { $$ = PEEK;} |
   SGN  { $$ = SGN; } |
   SIN  { $$ = SIN; } |
+  SINH { $$ = SINH; } |
   SPC  { $$ = SPC; } |
   SQR  { $$ = SQR; } |
   STR  { $$ = STR; } |
   TAB  { $$ = TAB; } |
+  TAN  { $$ = TAN; } |
+  TANH { $$ = TANH; } |
   VAL  { $$ = VAL; } |
   UCASE  { $$ = UCASE; } |
   USR  { $$ = USR; } |
