@@ -1296,6 +1296,18 @@ statement:
     linenum_on_totals++;
   }
   |
+  ON expression THEN exprlist /* Dartmouth and DEC BASICs also spell ON...GOTO as ON...THEN */
+  {
+    statement_t *new = make_statement(ON);
+    new->parms.on.type = GOTO;
+    new->parms.on.expression = $2;
+    new->parms.on.numbers = $4;
+    $$ = new;
+      
+    linenum_constants_total += lst_length($4);
+    linenum_on_totals++;
+  }
+  |
   ON expression GOSUB exprlist
   {
     statement_t *new = make_statement(ON);
