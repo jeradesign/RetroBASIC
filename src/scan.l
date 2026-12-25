@@ -40,6 +40,10 @@ int _isatty(int fd);
 #define isatty _isatty
 #endif
 
+/* set while a DATA statement still owes an item: at its start and after each
+   comma. A comma, colon or line end that arrives then ends an empty item. */
+static int data_item_pending = 0;
+
 %}
 
 %option noyywrap
@@ -72,7 +76,7 @@ BYE       { return BYE; }   // also SYSTEM and GOODBYE
 CLEAR     { return CLEAR; }
 CLR       { return CLEAR; } // synonyms
 DEF       { return DEF; }
-DATA      { BEGIN(DATA_STATEMENT); return DATA; }
+DATA      { BEGIN(DATA_STATEMENT); data_item_pending = 1; return DATA; }
 DIM       { return DIM; }
 COM       { return COMMON; }
 COMMON    { return COMMON; }
@@ -356,14 +360,27 @@ NUM       { return NUM; }  // number of items type in a single INPUT, or VAL in 
             yytext = str_unquote(yytext);
 
             yylval.s = str_new(yytext);
+            data_item_pending = 0;
             return STRING;
           }
 
-[,] { return ','; } // triggers the exprlist syntax
- 
- /* colons or line-ends end the data statement and reset the state */
-[:] { BEGIN(INITIAL); return ':'; }
-[\n] { BEGIN(INITIAL); return '\n'; }
+ /* an item left empty, as in "DATA A,,B" or "DATA A,", is an empty string;
+    the separator is scanned again once the item has been returned */
+[,:\n] {
+            if (data_item_pending) {
+              yyless(0);
+              data_item_pending = 0;
+              yylval.s = str_new("");
+              return STRING;
+            }
+            if (yytext[0] == ',') {
+              data_item_pending = 1;
+              return ','; // triggers the exprlist syntax
+            }
+            /* colons or line-ends end the data statement and reset the state */
+            BEGIN(INITIAL);
+            return yytext[0];
+          }
 }
 
 . printf("Bad input character '%s' at line %d\n", yytext, yylineno);
