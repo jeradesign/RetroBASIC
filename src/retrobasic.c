@@ -4784,7 +4784,22 @@ REDO_INPUT:
         char *start = buffer;
         char *end = buffer;
         bool done = false;
+        bool first_line = true;
         while (!done) {
+          // if the line is used up and there are still variables to fill, read
+          // the next line, as INPUT does from the keyboard when it prints ??
+          if (!first_line) {
+            if (fgets(buffer, sizeof buffer, fp) == NULL) {
+              handle_error(ern_OUT_OF_DATA, "Reached the end-of-file while performing INPUT");
+              return;
+            }
+            len = strlen(buffer);
+            if (len > 0 && buffer[len -1] == '\n')
+              buffer[--len] = '\0';
+            start = end = buffer;
+          }
+          first_line = false;
+          
           // try to parse one item from the line, if there is nothing left to parse, exit
           // loop over the results until we run out of input
           // (an empty line is read once, as one empty item)
@@ -4797,8 +4812,10 @@ REDO_INPUT:
                 break;
             }
             // did we roll off the end?
-            if (current_item == NULL)
+            if (current_item == NULL) {
+              done = true;
               break;
+            }
             
             // get the variable
             printitem_t *ppi = current_item->data;
