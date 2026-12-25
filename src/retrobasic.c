@@ -117,6 +117,10 @@ static bool function_ended = false;
 
 /* forward declares */
 static bool slice_limits(const variable_reference_t *variable, const variable_storage_t *value, int *start, int* end);
+static int hp_string_max(const variable_storage_t *storage);
+
+/* HP BASIC rounds subscripts to the nearest integer, where most BASICs truncate */
+static int hp_round(double d) { return (int)floor(d + 0.5); }
 
 //static value_t evaluate_expression(const expression_t *e);
 
@@ -825,9 +829,17 @@ either_t* variable_value(const variable_reference_t *variable, int *type)
       either_t orig_string = storage->value[index];
       either_t *result = calloc(1, sizeof(*result));
       result->string = str_new(orig_string.string ? orig_string.string : "");
+      int len = (int)strlen(result->string);
       if (slice_end < slice_start)
         result->string[0] = '\0';  // an empty slice, like HP's A$[LEN(A$)+1]
-      else
+      else if (slice_end >= len) {
+        // an HP slice past the end of the string reads blanks there
+        char *padded = malloc(slice_end - slice_start + 2);
+        for (int i = slice_start; i <= slice_end; i++)
+          padded[i - slice_start] = (i < len) ? result->string[i] : ' ';
+        padded[slice_end - slice_start + 1] = '\0';
+        result->string = padded;
+      } else
         str_erase(result->string, slice_start, slice_end - slice_start + 1);
       return result; // NOTE: this is leaking!
     } // had a slice
@@ -905,11 +917,14 @@ bool slice_limits(const variable_reference_t *variable, const variable_storage_t
   if (slice_param != NULL) {
     const char *current = storage->value->string ? storage->value->string : "";
     int current_len = (int)strlen(current);
-    *start = evaluate_expression(slice_param->data).number;
+    // HP rounds substring subscripts to the nearest integer
+    bool hp = (variable->slicing == NULL);
+    *start = hp ? hp_round(evaluate_expression(slice_param->data).number) : evaluate_expression(slice_param->data).number;
     slice_param = lst_next(slice_param);
-    if (slice_param && slice_param->data)
-      *end = evaluate_expression(slice_param->data).number;
-    else if (variable->slicing == NULL)
+    bool single = !(slice_param && slice_param->data);
+    if (!single)
+      *end = hp ? hp_round(evaluate_expression(slice_param->data).number) : evaluate_expression(slice_param->data).number;
+    else if (hp)
       *end = current_len;   // HP's A$[I] runs from I to the end of the string
     else
       *end = *start;
@@ -920,8 +935,17 @@ bool slice_limits(const variable_reference_t *variable, const variable_storage_t
       *start = (int)fmax(*start, 1);
       *end = (int)fmin(*end, strlen(storage->value->string));
     } else {
-      // HP allows A$[I,J] for 1 <= I <= J+1 and J <= LEN(A$); I=J+1 is the empty string
-      if (*start < 1 || *start > *end + 1 || *end > current_len)
+      // HP's rules for reading (Access BASIC manual, 22687-90001, p. 11-14):
+      // A$[I] is everything from I on, and the empty string when I is past
+      // the end. A$[I,J] is always J-I+1 characters long; I=J+1 is the empty
+      // string, and positions past LEN(A$) read as blanks, even when I is
+      // too: Star Trader takes the star name typed as "SOL" and compares
+      // A$[1,4] with "SOL ". Subscripts may not run past the DIMmed length.
+      int max = hp_string_max(storage);
+      int limit = (max > current_len) ? max : current_len;
+      if (single && *start > current_len + 1 && *start <= limit)
+        *end = *start - 1;
+      if (*start < 1 || *start > *end + 1 || *end > limit)
         handle_error(ern_ILLEGAL_VALUE, "String slice out of bounds");
     }
     
@@ -983,10 +1007,10 @@ static bool hp_string_assign(const variable_reference_t *variable, const char *n
 
   list_t *param = variable->subscripts;
   if (param != NULL) {
-    start = (int)evaluate_expression(param->data).number;
+    start = hp_round(evaluate_expression(param->data).number);
     param = lst_next(param);
     if (param && param->data)
-      end = (int)evaluate_expression(param->data).number;
+      end = hp_round(evaluate_expression(param->data).number);
     if (start < 1 || start > old_len + 1 || (end != -1 && end < start - 1) || (max >= 0 && end > max)) {
       handle_error(ern_ILLEGAL_VALUE, "String slice out of bounds");
       return true;
