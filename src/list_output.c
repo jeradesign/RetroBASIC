@@ -711,6 +711,10 @@ static char *statement_to_string(statement_t *statement)
       sb_append(&sb, "NULL ");
       append_expression(&sb, statement->parms.generic.generic_parameter, 0);
       break;
+    case SLEEP:
+      sb_append(&sb, "SLEEP ");
+      append_expression(&sb, statement->parms.generic.generic_parameter, 0);
+      break;
     case POKE:
       sb_append(&sb, "POKE ");
       append_expression(&sb, statement->parms.generic.generic_parameter, 0);

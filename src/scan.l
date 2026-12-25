@@ -234,6 +234,7 @@ VARLIST   { return VARLIST; }
 PAUSE     { return PAUSE; }
 LPRINT    { return PRINT; }  // MS BASIC line printer; printed to the console
 WIDTH     { return WIDTH; }  // MS BASIC terminal width; ignored
+SLEEP     { return SLEEP; }   // BASIC-PLUS and EduSystem, in seconds
 PRESERVE  { return PRESERVE; }
 POP       { return POP; }
 DISPOSE   { return POP; }     // same as POP

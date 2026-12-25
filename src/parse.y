@@ -1440,6 +1440,13 @@ statement:
     $$ = new;
   }
   |
+  SLEEP expression // BASIC-PLUS and EduSystem: the time is in seconds
+  {
+    statement_t *new = make_statement(SLEEP);
+    new->parms.generic.generic_parameter = $2;
+    $$ = new;
+  }
+  |
   POKE expression ',' expression
   {
     statement_t *new = make_statement(POKE);
