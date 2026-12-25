@@ -1,0 +1,10 @@
+10 REM INSTR with a start position, in both argument orders
+20 A$="\QDOES IT SWIM\Y2\N3\"
+30 PRINT INSTR(3,A$,"\")
+40 PRINT INSTR(1,A$,"\Q");INSTR(2,A$,"\Q")
+50 PRINT INSTR(15,A$,"\N")
+60 PRINT INSTR(22,A$,"\")
+70 PRINT INSTR(5,"ABC","")
+80 PRINT INSTR(2,"ABCABC","")
+90 PRINT INSTR("ABCABC","C",4)
+100 PRINT INSTR(A$,"\Y")

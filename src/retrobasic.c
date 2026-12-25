@@ -2567,39 +2567,42 @@ value_t evaluate_expression(const expression_t *expression)
             result.type = NUMBER;
             result.number = 0;
 
-            // check for validity and parse out the parameters
+            // two forms: INSTR(start, source, pattern) as in GW-BASIC and
+            // BASIC-PLUS, and INSTR(source, pattern, start) with the start last
             int start;
             char *src, *pat;
             if (parameters[0].type == STRING) {
+              if (parameters[1].type > STRING || parameters[2].type == STRING) {
+                handle_error(ern_TYPE_MISMATCH, "INSTR/INDEX/POS called with non-string inputs");
+                break;
+              }
+              start = parameters[2].number;
+              src = parameters[0].string;
+              pat = parameters[1].string;
+            }
+            else {
               if (parameters[1].type > STRING || parameters[2].type > STRING) {
                 handle_error(ern_TYPE_MISMATCH, "INSTR/INDEX/POS called with non-string inputs");
                 break;
               }
               start = parameters[0].number;
-              src = parameters[1].string + start;
+              src = parameters[1].string;
               pat = parameters[2].string;
             }
-            // and one where its at the end
-            else {
-              if (parameters[0].type > STRING || parameters[1].type > STRING) {
-                handle_error(ern_TYPE_MISMATCH, "INSTR/INDEX/POS called with non-string inputs");
-                break;
-              }
-              start = parameters[2].number;
-              src = parameters[0].string + start;
-              pat = parameters[1].string;
+            if (start < 1) {
+              handle_error(ern_ILLEGAL_VALUE, "INSTR/INDEX/POS start position less than 1");
+              break;
             }
-              
+
             // the following are based on the rules for GW-BASIC, see:
             // https://hwiegman.home.xs4all.nl/gw-man/INSTR.html
-            if (src == NULL || strlen(src) == 0)
+            // the result is the position in the whole source string
+            if (src == NULL || strlen(src) == 0 || start > strlen(src))
               result.number = 0;
             else if (pat == NULL || strlen(pat) == 0)
               result.number = start; // if the pattern is null, it matches immediately, which in this case is start
-            else if (start > strlen(src))
-              result.number = 0;
             else {
-              char *loc = strstr(src, pat);
+              char *loc = strstr(src + start - 1, pat);
               if (loc == NULL)
                 result.number = 0;
               else
