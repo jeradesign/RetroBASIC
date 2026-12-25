@@ -584,7 +584,7 @@ either_t* variable_value(const variable_reference_t *variable, int *type)
   
   // compute array index, or leave it at zero if there is none
   index = 0;
-  if (!string_slicing && isArray) {
+  if (isArray) {
     list_t *act_dimensions;         // list of actual dimensions in storage, maybe the default 10
 		list_t *dim_dimensions;					// list of DIMmed dimensions, if a DIM was encountered
     list_t *variable_indexes;       // list of indices in this variable reference, each is an expression, likely a constant
@@ -707,8 +707,11 @@ either_t* variable_value(const variable_reference_t *variable, int *type)
       // build a new string (this is leaking!)
       either_t orig_string = storage->value[index];
       either_t *result = calloc(1, sizeof(*result));
-      result->string = str_new(orig_string.string);
-      str_erase(result->string, slice_start, slice_end - slice_start + 1);
+      result->string = str_new(orig_string.string ? orig_string.string : "");
+      if (slice_end < slice_start)
+        result->string[0] = '\0';  // an empty slice, like HP's A$[LEN(A$)+1]
+      else
+        str_erase(result->string, slice_start, slice_end - slice_start + 1);
       return result; // NOTE: this is leaking!
     } // had a slice
   } // looking for slicing
@@ -778,10 +781,14 @@ bool slice_limits(const variable_reference_t *variable, const variable_storage_t
   
   // if either of those got us something, pull out both parameters
   if (slice_param != NULL) {
+    const char *current = storage->value->string ? storage->value->string : "";
+    int current_len = (int)strlen(current);
     *start = evaluate_expression(slice_param->data).number;
     slice_param = lst_next(slice_param);
     if (slice_param && slice_param->data)
       *end = evaluate_expression(slice_param->data).number;
+    else if (variable->slicing == NULL)
+      *end = current_len;   // HP's A$[I] runs from I to the end of the string
     else
       *end = *start;
     
@@ -791,13 +798,8 @@ bool slice_limits(const variable_reference_t *variable, const variable_storage_t
       *start = (int)fmax(*start, 1);
       *end = (int)fmin(*end, strlen(storage->value->string));
     } else {
-      // check it first against the DIMed bounds
-      int dim_len = POINTER_TO_INT(storage->value->string);
-      if (*start > dim_len || *end  > dim_len)
-        handle_error(ern_ILLEGAL_VALUE, "String slice out of DIMmed bounds");
-      
-      // and against the string itself
-      if (*start < 1 || *end < 1 || *end > strlen(storage->value->string)) // no -1, we adjust that next line
+      // HP allows A$[I,J] for 1 <= I <= J+1 and J <= LEN(A$); I=J+1 is the empty string
+      if (*start < 1 || *start > *end + 1 || *end > current_len)
         handle_error(ern_ILLEGAL_VALUE, "String slice out of bounds");
     }
     
@@ -811,6 +813,81 @@ bool slice_limits(const variable_reference_t *variable, const variable_storage_t
   
   // if we got here, there was no slice on the reference, so...
   return false;
+}
+
+/**
+ * Returns true if @p variable is an HP-style slice target such as A$[I] or
+ * A$[I,J], which is only the case when string slicing is on.
+ */
+static bool is_hp_slice(const variable_reference_t *variable)
+{
+  return string_slicing && variable->slicing == NULL && variable->subscripts != NULL && variable_type(variable) == STRING;
+}
+
+/**
+ * Returns the DIMmed length of an HP-style string, or -1 if it has none.
+ */
+static int hp_string_max(const variable_storage_t *storage)
+{
+  if (!string_slicing || storage->dimed_dimensions == NULL)
+    return -1;
+  return POINTER_TO_INT(lst_first_node(storage->dimed_dimensions)->data);
+}
+
+/**
+ * Stores @p new_string in a string variable following HP rules:
+ *
+ * - A$=B$ is cut to the DIMmed length of A$
+ * - A$[I]=B$ replaces everything from character I on, so LEN(A$) becomes I-1+LEN(B$)
+ * - A$[I,J]=B$ replaces characters I to J, padding B$ with blanks or cutting it to fit
+ *
+ * I may be at most LEN(A$)+1, so a string is never left with gaps. Used by
+ * LET and INPUT. Returns false if the variable is not a plain HP string
+ * (for instance an ANSI slice or a string array), leaving it to the caller.
+ */
+static bool hp_string_assign(const variable_reference_t *variable, const char *new_string)
+{
+  if (!string_slicing || variable->slicing != NULL || variable_type(variable) != STRING)
+    return false;
+  variable_storage_t *storage = variable_storage(variable);
+  if (storage == NULL || storage->type != STRING)
+    return false;
+
+  const char *old = storage->value->string ? storage->value->string : "";
+  int old_len = (int)strlen(old);
+  int new_len = (int)strlen(new_string);
+  int max = hp_string_max(storage);
+  int start = 1, end = -1;
+
+  list_t *param = variable->subscripts;
+  if (param != NULL) {
+    start = (int)evaluate_expression(param->data).number;
+    param = lst_next(param);
+    if (param && param->data)
+      end = (int)evaluate_expression(param->data).number;
+    if (start < 1 || start > old_len + 1 || (end != -1 && end < start - 1) || (max >= 0 && end > max)) {
+      handle_error(ern_ILLEGAL_VALUE, "String slice out of bounds");
+      return true;
+    }
+  }
+
+  // build the result: the part before the slice, the new text, and for
+  // A$[I,J] whatever followed character J
+  int width = (end == -1) ? new_len : end - start + 1;
+  int tail = (end == -1 || end >= old_len) ? 0 : old_len - end;
+  char *result = malloc(start - 1 + width + tail + 1);
+  memcpy(result, old, start - 1);
+  for (int i = 0; i < width; i++)
+    result[start - 1 + i] = (i < new_len) ? new_string[i] : ' ';
+  if (tail)
+    memcpy(result + start - 1 + width, old + end, tail);
+  result[start - 1 + width + tail] = '\0';
+
+  if (max >= 0 && (int)strlen(result) > max)
+    result[max] = '\0';
+
+  storage->value->string = result;
+  return true;
 }
 
 /**
@@ -3421,6 +3498,10 @@ static void perform_statement(list_t *statement_entry)
 							storage->dimed_dimensions = lst_append(storage->dimed_dimensions, INT_TO_POINTER(v.number));
 						}
             
+            // an HP string DIM like A$[72] only sets the maximum length
+            if (is_hp_slice(var))
+              continue;
+
             // and now call value again so that the dimensions are set up in storage
             int ignore = 0;
             variable_value(var, &ignore);
@@ -4094,7 +4175,13 @@ REDO_INPUT:
             
             // get the variable (which is has to be at this point)
             ppi = current_item->data;
-            either_t *value = variable_value(ppi->expression->parms.variable, &type);
+            either_t scratch = { 0 };
+            either_t *value;
+            if (is_hp_slice(ppi->expression->parms.variable)) {
+              type = STRING;
+              value = &scratch;
+            } else
+              value = variable_value(ppi->expression->parms.variable, &type);
             
             // read one value based on the type of the variable
             if (type >= NUMBER) {
@@ -4112,11 +4199,14 @@ REDO_INPUT:
               if (*end == ',' || *end == ' ')
                 end++;
             } else {
-              // get rid of any previous string
-              if (value->string)
-                free(value->string);
               // our code strips the separator
-              value->string = str_new(strtostr(end, &end));
+              char *input_string = str_new(strtostr(end, &end));
+              if (!hp_string_assign(ppi->expression->parms.variable, input_string)) {
+                // get rid of any previous string
+                if (value->string)
+                  free(value->string);
+                value->string = input_string;
+              }
               num_input++;
             }
             
@@ -4346,6 +4436,17 @@ REDO_INPUT:
         int type = 0;
         value_t exp_val;
         
+        // HP strings, sliced or not, are stored by hp_string_assign
+        if (string_slicing && variable_type(statement->parms.let.variable) == STRING) {
+          exp_val = evaluate_expression(statement->parms.let.expression);
+          if (exp_val.type != STRING) {
+            handle_error(ern_TYPE_MISMATCH, "Type mismatch in assignment");
+            break;
+          }
+          if (hp_string_assign(statement->parms.let.variable, exp_val.string))
+            break;
+        }
+
         // get/make the storage entry for this variable
         stored_val = variable_value(statement->parms.let.variable, &type);
         
