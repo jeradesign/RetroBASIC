@@ -298,6 +298,7 @@ static variable_reference_t *function_result_variable(char *name)
 
  /* boolean operations and comparisons */
 %token AND OR NOT XOR EQV IMP
+%type <expression> expression_and /* AND binds tighter than OR */
 %token CMP_LE CMP_GE CMP_NE
 %token HASH /* we keep hash separate for LISTing purposes */
 
@@ -2004,9 +2005,9 @@ statement:
 expression: expression0;
 
 expression0:
-  expression1
+  expression_and
   |
-  expression0 binary_op expression1
+  expression0 binary_op expression_and
   {
     expression_t *new = make_operator(2, $2);
     new->parms.op.p[0] = $1;
@@ -2016,8 +2017,21 @@ expression0:
   ;
 
 binary_op:
-  AND { $$ = AND; } |
   OR  { $$ = OR;  }
+  ;
+
+ /* as in HP and MS BASIC, AND is applied before OR,
+    so A OR B AND C is A OR (B AND C) */
+expression_and:
+  expression1
+  |
+  expression_and AND expression1
+  {
+    expression_t *new = make_operator(2, AND);
+    new->parms.op.p[0] = $1;
+    new->parms.op.p[1] = $3;
+    $$ = new;
+  }
   ;
 
 expression1:
