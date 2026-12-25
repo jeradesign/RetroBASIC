@@ -187,6 +187,7 @@ ON        { return ON; }
 POKE      { return POKE; }
 NULL      { return NULLS; }   // MS BASIC, nulls after each line; ignored
 PRINT     { return PRINT; }
+PRINT[ \t]*@ { return PRINT_AT; } /* TRS-80 PRINT @ position */
 \?        { return PRINT; }  /* ? is an alias for PRINT in many BASIC dialects */
 READ      { return READ; }
 REDIM     { return REDIM; }

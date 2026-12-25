@@ -334,6 +334,7 @@ static expression_t *make_operator(int arity, int o)
 %token ENTER /* HP timed input */
 %token FILES ASSIGN READ_FILE /* HP data files */
 %token ELSE /* MS IF ... THEN ... ELSE */
+%token PRINT_AT /* TRS-80 PRINT @ position, */
 
 %%
 
@@ -1263,6 +1264,24 @@ statement:
     statement_t *new = make_statement(PRINT);
     new->parms.print.format = NULL;
     new->parms.print.item_list = $2;
+    $$ = new;
+  }
+  |
+  PRINT_AT expression ',' printlist /* TRS-80: PRINT @ position, list */
+  {
+    statement_t *new = make_statement(PRINT);
+    new->parms.print.position = $2;
+    new->parms.print.format = NULL;
+    new->parms.print.item_list = $4;
+    $$ = new;
+  }
+  |
+  PRINT_AT expression ';' printlist /* also written PRINT @ position; list */
+  {
+    statement_t *new = make_statement(PRINT);
+    new->parms.print.position = $2;
+    new->parms.print.format = NULL;
+    new->parms.print.item_list = $4;
     $$ = new;
   }
   |
