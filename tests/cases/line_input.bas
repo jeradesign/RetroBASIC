@@ -1,0 +1,7 @@
+10 V$="OLD"
+20 PRINT "A =";:LINE INPUT V$
+30 PRINT "[";V$;"]"
+40 LINE INPUT "B? ";W$
+50 PRINT "[";W$;"]"
+60 LINE INPUT V$
+70 PRINT "[";V$;"]";LEN(V$)
