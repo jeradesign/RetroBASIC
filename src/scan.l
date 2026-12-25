@@ -169,6 +169,7 @@ DIM       { return DIM; }
 COM       { return COMMON; }
 COMMON    { return COMMON; }
 END       { return END; }
+FNEND     { return FNEND; }
 FOR       { return FOR; }
 GO" "?SUB { return GOSUB; }
 GO" "?TO  { return GOTO; }
