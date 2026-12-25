@@ -183,6 +183,8 @@ typedef struct statement_struct {
       int then_linenumber; // implicit goto case
       list_t *else_expression; // statements after ELSE, if any
       int else_linenumber; // ELSE followed by a line number
+      list_t *next_line;   // first statement of the next line, where a false IF goes
+      bool continues;      // followed by a backslash: a false IF goes on to the next statement
     } _if;
     list_t *input;
     struct {

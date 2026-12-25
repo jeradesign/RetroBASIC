@@ -4390,6 +4390,11 @@ static void perform_statement(list_t *statement_entry)
             interpreter_state.next_statement = first_else;
         } else if (statement->parms._if.else_linenumber) {
           interpreter_state.next_statement = find_line(statement->parms._if.else_linenumber);
+        } else if (!statement->parms._if.continues) {
+          // a false IF skips the rest of its line, as in MS, including any
+          // statements after "THEN linenumber:". After a backslash (DEC) the
+          // next statement runs, so it is left as the next in the list
+          interpreter_state.next_statement = statement->parms._if.next_line;
         }
       }
         break;
@@ -6628,6 +6633,19 @@ static void interpreter_eval_labels(void)
  next non-null entry during the run loop, we just keep stepping
  through the ->next until we fall off the end. this is how most
  interpreters handled it anyway. */
+/* set next_line in every IF from statement up to (not including) stop,
+ including IFs nested after a THEN */
+static void set_if_next_line(list_t *statement, list_t *stop, list_t *next_line)
+{
+  for (list_t *node = statement; node != NULL && node != stop; node = lst_next(node)) {
+    statement_t *ps = node->data;
+    if (ps == NULL || ps->type != IF)
+      continue;
+    ps->parms._if.next_line = next_line;
+    set_if_next_line(ps->parms._if.then_expression, NULL, next_line);
+  }
+}
+
 void interpreter_post_parse(void)
 {
   // look for the first entry in the lines array with a non-empty statement list
@@ -6661,6 +6679,16 @@ void interpreter_post_parse(void)
 
   // let the statements after each THEN find their way back to the program
   link_then_statements(first_statement);
+
+  // a false IF goes to the next line, so tell each IF where that line starts.
+  // Work backwards so we always know the start of the line after this one.
+  list_t *next_line = NULL;
+  for (int i = MAX_LINE_NUMBER - 1; i >= first_line; i--) {
+    if (interpreter_state.lines[i] == NULL)
+      continue;
+    set_if_next_line(interpreter_state.lines[i], next_line, next_line);
+    next_line = interpreter_state.lines[i];
+  }
   // and keep track of this for posterity
   interpreter_state.first_line = first_line;
   

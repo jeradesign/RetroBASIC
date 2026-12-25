@@ -397,6 +397,11 @@ statements:
   |
   statement STMT_SEP statements
   {
+    // in the DEC dialects that separate statements with a backslash, a false
+    // "IF ... THEN linenumber" goes on to the statement after the backslash
+    statement_t *s = $1;
+    if (s != NULL && s->type == IF)
+      s->parms._if.continues = true;
     $$ = lst_prepend($3, $1);
   }
   |
