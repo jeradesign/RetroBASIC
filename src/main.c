@@ -49,7 +49,7 @@ static void print_usage(char *argv[])
 /* full usage notes, both for the user and for documenting the code below */
 static void print_help(char *argv[])
 {
-  printf("Usage: retrobasic [-hvsngutl] [-a number] [-tabs spaces] [-r seed] [-p | -w stats_file] [-o output_file] [-i input_file] [FILE]\n");
+  printf("Usage: retrobasic [-hvsngutl] [-a number] [-tabs spaces] [-width columns] [-r seed] [-p | -w stats_file] [-o output_file] [-i input_file] [FILE]\n");
   puts("\nOptions:");
   puts("  -h, --help: print this description");
   puts("  -v, --version: print version info");
@@ -60,6 +60,7 @@ static void print_help(char *argv[])
   puts("  -g, --goto-next: if a branch target doesn't exist, go to the next line");
   puts("  -t, --trace: turn on line number tracing");
   puts("  --tabs: set the number of spaces for comma-separated items");
+  puts("      --width: wrap PRINT output at this many columns (default 0, no wrapping)");
   puts("  -r, --random: seed the random number generator");
   puts("  -p, --print-stats: when the program exits, print statistics");
   puts("  -w, --write-stats: on exit, write statistics to a file");
@@ -85,6 +86,7 @@ static struct option program_options[] =
   {"print-stats", no_argument, NULL, 'p'},
   {"write-stats", required_argument, NULL, 'w'},
   {"prompt", required_argument, NULL, 501},
+  {"width", required_argument, NULL, 502},
   {"no-run", no_argument, NULL, 'n'},
   {"dartmouth-loops", no_argument, NULL, 'l'},
   {0, 0, 0, 0}
@@ -168,6 +170,12 @@ void parse_options(int argc, char *argv[])
       
       case 501:
         cli_prompt = optarg;
+        break;
+        
+      case 502:
+        output_width = (int)strtol(optarg, 0, 10);
+        if (output_width < 0)
+          output_width = 0;
         break;
         
       case 'r':
