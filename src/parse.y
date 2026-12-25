@@ -1386,6 +1386,15 @@ statement:
     $$ = new;
   }
   |
+  /* DEC BASIC-PLUS and HP write a comma after the format: PRINT USING F$, X */
+  PRINT USING expression ',' printlist
+  {
+    statement_t *new = make_statement(PRINT);
+    new->parms.print.format = $3;
+    new->parms.print.item_list = $5;
+    $$ = new;
+  }
+  |
   PRINT HASH expression USING expression ';' printlist
   {
     statement_t *new = make_statement(PRINT_FILE);

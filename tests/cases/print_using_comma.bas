@@ -1,0 +1,5 @@
+10 PRINT USING "###.##", 3.14159
+20 PRINT USING "###.##"; 2.5
+30 LET F$="####"
+40 PRINT USING F$, 42
+50 PRINT "A", "B"
