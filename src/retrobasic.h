@@ -60,6 +60,7 @@ extern bool string_slicing;             // are references like A$(1,1) referring
 extern bool goto_next_highest;          // if a branch targets a non-existent line, should we go to the next line?
 extern bool ansi_on_boundaries;         // if the value for an ON statement <1 or >num entries, should it continue, or error?
 extern bool zero_divide_warns;          // division by zero warns and goes on (MS-BASIC behavior)
+extern bool separate_arrays;            // A(I) and A(I,J) are different arrays
 extern bool dartmouth_loops;            // skip FOR loop body if bounds are exhausted (Dartmouth behavior)
 extern bool trs80_mode;                 // TRS-80 Level II: RND(n) is 1 to n, CHR$(192-255) print as spaces
 extern bool applesoft_mode;             // Applesoft: true is 1, and AND, OR and NOT are logical

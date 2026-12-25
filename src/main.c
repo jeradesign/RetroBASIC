@@ -73,6 +73,7 @@ static void print_help(char *argv[])
   puts("      --applesoft: true is 1, and AND, OR and NOT are logical (Applesoft behavior)");
   puts("      --multiple-assignment: LET A=B=0 sets both A and B (Dartmouth, HP), not A to B=0");
   puts("      --data-comments: an apostrophe outside quotes ends a DATA statement and starts a remark (Dartmouth)");
+  puts("      --separate-arrays: A(I) and A(I,J) are two different arrays");
 }
 
 static struct option program_options[] =
@@ -99,6 +100,7 @@ static struct option program_options[] =
   {"applesoft", no_argument, NULL, 511},
   {"multiple-assignment", no_argument, NULL, 512},
   {"data-comments", no_argument, NULL, 513},
+  {"separate-arrays", no_argument, NULL, 503},
   {0, 0, 0, 0}
 };
 
@@ -217,6 +219,10 @@ void parse_options(int argc, char *argv[])
         
       case 'l':
         dartmouth_loops = true;
+        break;
+
+      case 503:
+        separate_arrays = true;
         break;
         
       case 'z':

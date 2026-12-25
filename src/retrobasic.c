@@ -79,6 +79,7 @@ bool goto_next_highest = false;				// if a branch targets an non-existant line, 
 bool ansi_on_boundaries = false;			// if the value for an ON statement <1 or >num entries, should it continue or error?
 bool ansi_tab_behaviour = false;			// if a TAB < current column, ANSI inserts a CR, MS does not
 bool zero_divide_warns = false;			// division by zero warns and goes on (MS-BASIC behavior)
+bool separate_arrays = false;				// A(I) and A(I,J) are different arrays
 bool dartmouth_loops = false;				// skip FOR loop body if bounds are exhausted (Dartmouth behavior)
 bool trs80_mode = false;						// TRS-80 Level II: RND(n) is 1 to n, CHR$(192-255) print as spaces
 bool applesoft_mode = false;					// Applesoft: true is 1, and AND, OR and NOT are logical

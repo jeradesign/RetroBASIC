@@ -2484,6 +2484,15 @@ variable:
   {
     variable_reference_t *new = malloc(sizeof(*new));
     new->name = default_typed_name($1);
+    /* with --separate-arrays, a reference with two or more subscripts is
+       stored under its own name, marked by a leading \x01, so that A(I)
+       and A(I,J) are different arrays */
+    if (separate_arrays && lst_length($3) >= 2) {
+      char *marked = malloc(strlen(new->name) + 2);
+      marked[0] = '\x01';
+      strcpy(marked + 1, new->name);
+      new->name = marked;
+    }
     new->subscripts = $3;
     new->slicing = NULL;
     $$ = new;

@@ -304,7 +304,8 @@ static void append_variable_reference(string_builder_t *sb, variable_reference_t
   if (variable == NULL)
     return;
 
-  sb_append(sb, variable->name);
+  // skip the --separate-arrays marker
+  sb_append(sb, variable->name[0] == '\x01' ? variable->name + 1 : variable->name);
 
   if (variable->subscripts != NULL) {
     sb_append_char(sb, '(');
