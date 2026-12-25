@@ -191,6 +191,9 @@ typedef struct {
     int *group_sizes;                 /**< Sizes of groups */
     int num_groups;
     
+    /* Microsoft-style format text, applied by ms_using_apply (NULL otherwise) */
+    char *ms_text;
+    
 } format_string_t;
 
 /**

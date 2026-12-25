@@ -79,6 +79,8 @@ static format_spec_t parse_hp_string_spec(const char *str, int *pos);
  * @return Parsed format_string_t structure
  */
 static format_string_t* parse_msbasic80_format(const char *format_str);
+static int is_ms_using_format(const char *format_str);
+static char* ms_using_apply(const char *text, const format_value_t *values, int num_values);
 
 /* QBasic format parsing helpers */
 /**
@@ -215,6 +217,19 @@ format_string_t* format_parse(const char *format_str, format_dialect_t dialect_h
         return NULL;
     }
     
+    /* Microsoft-style images (#, !, &, \\ fields mixed with literal text) */
+    if (is_ms_using_format(format_str)) {
+        format_string_t *fmt = (format_string_t*)calloc(1, sizeof(format_string_t));
+        if (!fmt) return NULL;
+        fmt->dialect = DIALECT_MSBASIC80;
+        fmt->ms_text = strdup(format_str);
+        if (!fmt->ms_text) {
+            free(fmt);
+            return NULL;
+        }
+        return fmt;
+    }
+    
     /* Auto-detect if hint suggests default */
     format_dialect_t dialect = format_detect_dialect(format_str);
     
@@ -290,6 +305,7 @@ void format_free(format_string_t *fmt)
     
     if (fmt->group_starts) free(fmt->group_starts);
     if (fmt->group_sizes) free(fmt->group_sizes);
+    if (fmt->ms_text) free(fmt->ms_text);
     
     free(fmt);
 }
@@ -318,6 +334,9 @@ char* format_apply_values(const format_string_t *fmt,
     if (!fmt || num_values < 0 || (num_values > 0 && !values)) {
         return NULL;
     }
+    
+    if (fmt->ms_text)
+        return ms_using_apply(fmt->ms_text, values, num_values);
     
     /* Allocate output buffer - will be reallocated as needed */
     size_t output_size = 1024;
@@ -451,7 +470,7 @@ static format_string_t* parse_hp_format(const char *format_str)
 {
     if (!format_str) return NULL;
     
-    format_string_t *fmt = (format_string_t*)malloc(sizeof(format_string_t));
+    format_string_t *fmt = (format_string_t*)calloc(1, sizeof(format_string_t));
     if (!fmt) return NULL;
     
     fmt->specs = ALLOC_SPECS(100);
@@ -806,7 +825,7 @@ static format_string_t* parse_msbasic80_format(const char *format_str)
 {
     if (!format_str) return NULL;
     
-    format_string_t *fmt = (format_string_t*)malloc(sizeof(format_string_t));
+    format_string_t *fmt = (format_string_t*)calloc(1, sizeof(format_string_t));
     if (!fmt) return NULL;
     
     fmt->specs = ALLOC_SPECS(100);
@@ -1192,7 +1211,7 @@ static format_string_t* parse_qbasic_format(const char *format_str)
 {
     if (!format_str) return NULL;
     
-    format_string_t *fmt = (format_string_t*)malloc(sizeof(format_string_t));
+    format_string_t *fmt = (format_string_t*)calloc(1, sizeof(format_string_t));
     if (!fmt) return NULL;
     
     fmt->specs = ALLOC_SPECS(100);
@@ -1700,4 +1719,258 @@ static char* format_float_value(const format_spec_t *spec, double value)
     }
     
     return result;
+}
+
+/* ============================================================================
+ * MICROSOFT-STYLE PRINT USING
+ * ========================================================================== */
+
+/* a growable output string */
+typedef struct {
+    char *s;
+    size_t len, cap;
+} ms_buf_t;
+
+static int ms_put(ms_buf_t *b, const char *text, size_t n)
+{
+    if (b->len + n + 1 > b->cap) {
+        size_t cap = b->cap ? b->cap : 64;
+        while (b->len + n + 1 > cap) cap *= 2;
+        char *s = (char*)realloc(b->s, cap);
+        if (!s) return 0;
+        b->s = s;
+        b->cap = cap;
+    }
+    memcpy(b->s + b->len, text, n);
+    b->len += n;
+    b->s[b->len] = '\0';
+    return 1;
+}
+
+/**
+ * Is this a Microsoft-style image? Those mix literal text with #, !, & and \ fields.
+ * HP images are lists that may start with carriage control (#, + or - and a comma,
+ * where Microsoft's "#,###" has another #) and keep their literals in quotes.
+ */
+static int is_ms_using_format(const char *f)
+{
+    if (strchr(f, '"')) return 0;
+    if ((f[0] == '#' || f[0] == '+' || f[0] == '-') && f[1] == ',' && f[2] != '#') return 0;
+    return strpbrk(f, "#!&\\") != NULL;
+}
+
+typedef struct {
+    int kind;                 /* 0 none, 1 number, 2 first character, 3 fixed string, 4 whole string */
+    int length;               /* characters of the image, which is also the output width */
+    int lead_sign;            /* + before the field */
+    char trail_sign;          /* + or - after the field, or 0 */
+    int dollar, stars, comma;
+    int before, after, point, exponent;
+} ms_field_t;
+
+/* find the field, if any, that starts at f[i] */
+static ms_field_t ms_field_at(const char *f, int i)
+{
+    ms_field_t fd;
+    memset(&fd, 0, sizeof(fd));
+    
+    if (f[i] == '!') {
+        fd.kind = 2;
+        fd.length = 1;
+        return fd;
+    }
+    if (f[i] == '&') {
+        fd.kind = 4;
+        fd.length = 1;
+        return fd;
+    }
+    if (f[i] == '\\') {
+        int k = i + 1;
+        while (f[k] == ' ') k++;
+        if (f[k] == '\\') {
+            fd.kind = 3;
+            fd.length = k - i + 1;
+        }
+        return fd;
+    }
+    
+    int j = i;
+    if (f[j] == '+') {
+        fd.lead_sign = 1;
+        j++;
+    }
+    if (f[j] == '*' && f[j + 1] == '*') {
+        fd.stars = 1;
+        fd.before += 2;
+        j += 2;
+        if (f[j] == '$') {
+            fd.dollar = 1;
+            fd.before++;
+            j++;
+        }
+    } else if (f[j] == '$' && f[j + 1] == '$') {
+        fd.dollar = 1;
+        fd.before += 2;
+        j += 2;
+    }
+    for (;;) {
+        if (f[j] == '#') {
+            fd.before++;
+            j++;
+        } else if (f[j] == ',' && fd.before > 0 && (f[j + 1] == '#' || f[j + 1] == ',' || f[j + 1] == '.')) {
+            fd.comma = 1;
+            fd.before++;
+            j++;
+        } else
+            break;
+    }
+    if (f[j] == '.' && (fd.before > 0 || f[j + 1] == '#')) {
+        fd.point = 1;
+        j++;
+        while (f[j] == '#') {
+            fd.after++;
+            j++;
+        }
+    }
+    if (fd.before == 0 && !fd.point)
+        return fd;            /* a lone +, $ or * is literal text */
+    if (strncmp(&f[j], "^^^^", 4) == 0) {
+        fd.exponent = 1;
+        j += 4;
+    }
+    if (!fd.lead_sign && (f[j] == '+' || f[j] == '-')) {
+        fd.trail_sign = f[j];
+        j++;
+    }
+    fd.kind = 1;
+    fd.length = j - i;
+    return fd;
+}
+
+/* round to the given decimal places, halves away from zero as Microsoft's BASICs do */
+static double ms_round(double a, int places)
+{
+    double p = pow(10.0, places);
+    if (places > 15 || a * p >= 9e15) return a;
+    return round(a * p) / p;
+}
+
+static void ms_put_number(ms_buf_t *b, const ms_field_t *fd, double v)
+{
+    int neg = v < 0;
+    double a = fabs(v);
+    char core[400], total[420];
+    
+    if (fd->exponent) {
+        /* the first digit position holds the sign unless the field has its own */
+        int ints = fd->before - fd->dollar - ((fd->lead_sign || fd->trail_sign) ? 0 : 1);
+        if (ints < 0) ints = 0;
+        int e = 0;
+        double m = 0;
+        if (a != 0) {
+            e = (int)floor(log10(a)) - (ints > 0 ? ints - 1 : -1);
+            m = ms_round(a / pow(10.0, e), fd->after);
+            if (m >= pow(10.0, ints > 0 ? ints : 0)) {
+                e++;
+                m = ms_round(a / pow(10.0, e), fd->after);
+            }
+        }
+        char mant[340];
+        snprintf(mant, sizeof(mant), "%.*f", fd->after, m);
+        if (ints == 0 && mant[0] == '0') memmove(mant, mant + 1, strlen(mant));
+        if (!fd->point) {
+            char *dot = strchr(mant, '.');
+            if (dot) *dot = '\0';
+        }
+        snprintf(core, sizeof(core), "%sE%c%02d", mant, e < 0 ? '-' : '+', abs(e));
+    } else {
+        char digits[340];
+        snprintf(digits, sizeof(digits), "%.*f", fd->point ? fd->after : 0, ms_round(a, fd->point ? fd->after : 0));
+        char *dot = strchr(digits, '.');
+        size_t ilen = dot ? (size_t)(dot - digits) : strlen(digits);
+        size_t k = 0;
+        for (size_t d = 0; d < ilen; d++) {
+            if (fd->comma && d > 0 && (ilen - d) % 3 == 0) core[k++] = ',';
+            core[k++] = digits[d];
+        }
+        core[k] = '\0';
+        if (dot) strcat(core, dot);
+        else if (fd->point) strcat(core, ".");
+    }
+    
+    for (int pass = 0; pass < 2; pass++) {
+        const char *lead = "";
+        const char *trail = "";
+        if (fd->lead_sign) lead = neg ? "-" : "+";
+        else if (fd->trail_sign) trail = neg ? "-" : (fd->trail_sign == '+' ? "+" : " ");
+        else if (neg) lead = "-";
+        snprintf(total, sizeof(total), "%s%s%s", lead, fd->dollar ? "$" : "", core);
+        int pad = fd->length - (int)strlen(total) - (int)strlen(trail);
+        /* a leading zero goes when there is no room for it */
+        if (pad < 0 && pass == 0 && core[0] == '0' && core[1] == '.') {
+            memmove(core, core + 1, strlen(core));
+            continue;
+        }
+        if (pad < 0)
+            ms_put(b, "%", 1);
+        for (int p = 0; p < pad; p++)
+            ms_put(b, fd->stars ? "*" : " ", 1);
+        ms_put(b, total, strlen(total));
+        ms_put(b, trail, strlen(trail));
+        return;
+    }
+}
+
+static void ms_put_string(ms_buf_t *b, const ms_field_t *fd, const char *s)
+{
+    size_t n = s ? strlen(s) : 0;
+    if (fd->kind == 4) {
+        ms_put(b, s ? s : "", n);
+        return;
+    }
+    size_t width = fd->kind == 2 ? 1 : (size_t)fd->length;
+    for (size_t k = 0; k < width; k++)
+        ms_put(b, k < n ? &s[k] : " ", 1);
+}
+
+/**
+ * Format values with a Microsoft-style image. Characters that are not part of a
+ * field are printed as they are, and _ prints the next character literally. The
+ * image is used again from the start while values remain, and output stops at the
+ * first field after the last value.
+ */
+static char* ms_using_apply(const char *f, const format_value_t *values, int num_values)
+{
+    ms_buf_t b = {NULL, 0, 0};
+    if (!ms_put(&b, "", 0)) return NULL;
+    int vi = 0, any_field = 0;
+    
+    for (int i = 0;;) {
+        if (f[i] == '\0') {
+            if (vi >= num_values || !any_field) break;
+            i = 0;
+            continue;
+        }
+        if (f[i] == '_' && f[i + 1] != '\0') {
+            ms_put(&b, &f[i + 1], 1);
+            i += 2;
+            continue;
+        }
+        ms_field_t fd = ms_field_at(f, i);
+        if (fd.kind == 0) {
+            ms_put(&b, &f[i], 1);
+            i++;
+            continue;
+        }
+        any_field = 1;
+        if (vi >= num_values) break;
+        const format_value_t *v = &values[vi++];
+        if (fd.kind == 1) {
+            if (v->type == 0) ms_put_number(&b, &fd, v->value.numeric);
+        } else {
+            if (v->type == 1) ms_put_string(&b, &fd, v->value.string);
+        }
+        i += fd.length;
+    }
+    return b.s;
 }
