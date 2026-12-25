@@ -2020,9 +2020,11 @@ value_t evaluate_expression(const expression_t *expression)
             break;
           case LIN:
             // from HP, inserts a number of CR's - not like IB's VTAB which can move up as well
+            // HP's LIN(-n) gives n line feeds without a carriage return; on a modern
+            // terminal a line feed is a new line either way, so -n works like n
             result.type = STRING;
             result.string = str_new("");
-            int lines = (int)parameters[0].number;
+            int lines = abs((int)parameters[0].number);
             for (int i = 0; i <= lines - 1; i++) {
               str_append(result.string, "\n");
             }
