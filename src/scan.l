@@ -29,6 +29,7 @@ Boston, MA 02111-1307, USA.  */
  *
  */
 
+#include <strings.h>
 #include "retrobasic.h"
 #include "strng.h"
 #include "parse.h"
@@ -273,6 +274,22 @@ TNH       { return TANH; }
 VAL       { return VAL; }
 
  /* string-related functions */
+ASC[ ]*"("[ ]*(NUL|SOH|STX|ETX|EOT|ENQ|ACK|BEL|DLE|DC1|DC2|DC3|DC4|NAK|SYN|ETB|CAN|SUB|ESC|DEL)[ ]*")" {
+            /* Dartmouth: ASC of an ASCII character's name is its code; the
+               three-letter names are read here, before a long variable name
+               would be cut to two letters */
+            static const char *names[] = { "NUL", "SOH", "STX", "ETX", "EOT", "ENQ", "ACK", "BEL",
+              "DLE", "DC1", "DC2", "DC3", "DC4", "NAK", "SYN", "ETB", "CAN", "SUB", "ESC", "DEL" };
+            static const int codes[] = { 0, 1, 2, 3, 4, 5, 6, 7,
+              16, 17, 18, 19, 20, 21, 22, 23, 24, 26, 27, 127 };
+            const char *p = strchr(yytext, '(') + 1;
+            while (*p == ' ') p++;
+            yylval.d = 0;
+            for (int i = 0; i < 20; i++)
+              if (strncasecmp(p, names[i], 3) == 0)
+                yylval.d = codes[i];
+            return NUMBER;
+          }
 ASC       { return ASC; } // CODE on Sinclair due to being non-ASCII, CH on Atom (no parens)
 ASCII     { return ASC; } // DEC version of ASC
 CHR\$     { return CHR; } // CHR (SOL and SWTP), CHAR (MAX-BASIC), CHAR$ (Micropolis)
