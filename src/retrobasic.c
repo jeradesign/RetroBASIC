@@ -1838,6 +1838,20 @@ value_t evaluate_expression(const expression_t *expression)
             else
               result.number = strlen(parameters[0].string);
             break;
+          case ASC:
+            // character code of the first character; an empty string is an error
+            if (parameters[0].type > STRING) {
+              handle_error(ern_TYPE_MISMATCH, "ASC requires string parameter");
+              result.number = 0;
+              break;
+            }
+            if (parameters[0].string == NULL || parameters[0].string[0] == '\0') {
+              handle_error(ern_ILLEGAL_VALUE, "ASC of an empty string");
+              result.number = 0;
+              break;
+            }
+            result.number = (unsigned char)parameters[0].string[0];
+            break;
           case STR:
             if (parameters[0].type == STRING) {
               handle_error(ern_TYPE_MISMATCH, "STR requires numeric parameter");
