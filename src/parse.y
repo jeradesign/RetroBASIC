@@ -265,6 +265,7 @@ static expression_t *make_operator(int arity, int o)
 %token DATE_STR /* DAT$, the date as a string */
 %token IMAGE /* HP format line for PRINT USING linenumber */
 %token ENTER /* HP timed input */
+%token FILES ASSIGN READ_FILE /* HP data files */
 
 %%
 
@@ -1151,6 +1152,17 @@ statement:
     $$ = new;
   }
   |
+  PRINT HASH expression ';' printlist
+  {
+    /* HP: PRINT #n;list writes to an ASSIGNed file */
+    statement_t *new = make_statement(PRINT_FILE);
+    new->parms.print.channel = $3;
+    new->parms.print.format = NULL;
+    new->parms.print.item_list = $5;
+    new->parms.print.hp_semicolon = true;
+    $$ = new;
+  }
+  |
   PRINT USING expression ';' printlist
   {
     statement_t *new = make_statement(PRINT);
@@ -1225,6 +1237,42 @@ statement:
   {
     statement_t *new = make_statement(READ);
     new->parms.read = $2;
+    $$ = new;
+  }
+  |
+  READ HASH expression ';' varlist
+  {
+    /* HP: read the next items of a file */
+    statement_t *new = make_statement(READ_FILE);
+    new->parms.read_file.channel = $3;
+    new->parms.read_file.record = NULL;
+    new->parms.read_file.variables = $5;
+    $$ = new;
+  }
+  |
+  READ HASH expression ',' expression ';' varlist
+  {
+    /* HP: read from the start of a record */
+    statement_t *new = make_statement(READ_FILE);
+    new->parms.read_file.channel = $3;
+    new->parms.read_file.record = $5;
+    new->parms.read_file.variables = $7;
+    $$ = new;
+  }
+  |
+  FILES
+  {
+    statement_t *new = make_statement(FILES);
+    new->parms.rem = yylval.s;
+    $$ = new;
+  }
+  |
+  ASSIGN expression ',' expression ',' variable
+  {
+    statement_t *new = make_statement(ASSIGN);
+    new->parms.assign.name = $2;
+    new->parms.assign.file = $4;
+    new->parms.assign.result = $6;
     $$ = new;
   }
   |

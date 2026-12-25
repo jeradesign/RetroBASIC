@@ -71,6 +71,7 @@ static int data_item_pending = 0;
   */
 REM.*     { yylval.s = str_new(str_copy(yytext + 3, yyleng - 3)); return REM; }
 IMAGE.*   { yylval.s = str_new(str_copy(yytext + 5, yyleng - 5)); return IMAGE; } // HP format line for PRINT USING
+FILES.*   { yylval.s = str_new(str_copy(yytext + 5, yyleng - 5)); return FILES; } // HP: FILES name,name,... or *
 '.*       { yylval.s = str_new(str_copy(yytext + 1, yyleng - 1)); return QUOTEREM; } // short form in MS
 !.*       { yylval.s = str_new(str_copy(yytext + 1, yyleng - 1)); return BANGREM; }  // later MS allow bang as well
 BYE       { return BYE; }   // also SYSTEM and GOODBYE
@@ -275,6 +276,7 @@ LABEL     { return LABEL; }
 
  /* file handling */
 OPEN      { return OPEN; }
+ASSIGN    { return ASSIGN; } // HP: ASSIGN name,file,return
 CLOSE     { return CLOSE; }
 STATUS    { return STATUS; }
 EOF       { return _EOF; }

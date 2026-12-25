@@ -223,7 +223,10 @@
      NUM = 439,
      DATE_STR = 440,
      IMAGE = 441,
-     ENTER = 442
+     ENTER = 442,
+     FILES = 443,
+     ASSIGN = 444,
+     READ_FILE = 445
    };
 #endif
 /* Tokens.  */
@@ -412,6 +415,9 @@
 #define DATE_STR 440
 #define IMAGE 441
 #define ENTER 442
+#define FILES 443
+#define ASSIGN 444
+#define READ_FILE 445
 
 
 
@@ -429,7 +435,7 @@ typedef union YYSTYPE
   variable_reference_t *variable;
 }
 /* Line 1529 of yacc.c.  */
-#line 433 "src/parse.tab.h"
+#line 439 "src/parse.tab.h"
 	YYSTYPE;
 # define yystype YYSTYPE /* obsolescent; will be withdrawn */
 # define YYSTYPE_IS_DECLARED 1
