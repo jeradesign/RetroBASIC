@@ -75,6 +75,10 @@ bool upper_case = false;							// force INPUT to upper case
 int array_base = 1;										// lower bound of arrays, can be set to 0 with OPTION BASE
 int random_seed = -1;									// reset with RANDOMIZE, if -1 then auto-seeds
 bool string_slicing = false;					// are references like A$(1,1) referring to an array entry or doing slicing?
+
+/* HP: copies of FOR loops that have finished, one per index variable, so that a
+   NEXT run again after its loop ended can step it (see case NEXT) */
+static list_t *finished_loops = NULL;
 bool goto_next_highest = false;				// if a branch targets an non-existant line, should we go to the next highest?
 bool ansi_on_boundaries = false;			// if the value for an ON statement <1 or >num entries, should it continue or error?
 bool ansi_tab_behaviour = false;			// if a TAB < current column, ANSI inserts a CR, MS does not
@@ -177,6 +181,8 @@ static double truth(int condition)
 }
 static void clear_variables(void);
 static void clear_stack(void);
+static void remember_finished_loop(const stack_entry_t *entry);
+static bool next_finished_loop(variable_reference_t *var);
 static void clear_error(void);
 static void reset_data_pointer(int line);
 
@@ -5730,6 +5736,23 @@ EXIT_MAT_INPUT:
         list_t *stack_node, *previous_node;
         stack_entry_t *stack_entry;
         
+        // HP: a NEXT whose loop has already finished steps that loop again
+        if (string_slicing && lst_length(statement->parms.next) == 1) {
+          variable_reference_t *v = lst_first_node(statement->parms.next)->data;
+          bool active = false;
+          for (list_t *n = lst_last_node(interpreter_state.runtime_stack); n != NULL; n = lst_previous(n)) {
+            stack_entry_t *e = n->data;
+            if (e->type != for_entry)
+              break;
+            if (strcmp(e->_for.index_variable->name, v->name) == 0) {
+              active = true;
+              break;
+            }
+          }
+          if (!active && next_finished_loop(v))
+            break;
+        }
+
         // make sure there is a stack
         if (interpreter_state.runtime_stack  == NULL || lst_length(interpreter_state.runtime_stack) == 0) {
           handle_error(ern_NEXT_NO_FOR, "NEXT without FOR");
@@ -5801,6 +5824,8 @@ EXIT_MAT_INPUT:
             break;
           }
           // we are done, remove this entry from the stack and go on to the next variable, if any
+          if (string_slicing)
+            remember_finished_loop(stack_entry);
           interpreter_state.runtime_stack = lst_remove_node_with_data(interpreter_state.runtime_stack, stack_entry);
           free(stack_entry);
           var = lst_next(var);
@@ -6884,9 +6909,54 @@ static void clear_variables(void) {
 }
 
 /* clear the runtime stack on CLEAR */
+/* HP: forget the finished FOR loops */
+static void clear_finished_loops(void) {
+  for (list_t *n = lst_first_node(finished_loops); n != NULL; n = lst_next(n))
+    free(n->data);
+  lst_free(finished_loops);
+  finished_loops = NULL;
+}
+/* HP: keep a copy of a FOR loop that has just finished, replacing any older one
+   on the same variable */
+static void remember_finished_loop(const stack_entry_t *entry) {
+  for (list_t *n = lst_first_node(finished_loops); n != NULL; n = lst_next(n)) {
+    stack_entry_t *old = n->data;
+    if (strcmp(old->_for.index_variable->name, entry->_for.index_variable->name) == 0) {
+      *old = *entry;
+      return;
+    }
+  }
+  stack_entry_t *copy = malloc(sizeof(stack_entry_t));
+  *copy = *entry;
+  finished_loops = lst_append(finished_loops, copy);
+}
+/* HP: a NEXT on a variable whose loop has finished. HP pairs each NEXT with its
+   FOR before the program runs, so such a NEXT steps the variable again: past
+   the limit it falls through, otherwise the loop starts again. Returns false if
+   the variable has had no FOR loop. */
+static bool next_finished_loop(variable_reference_t *var) {
+  for (list_t *n = lst_first_node(finished_loops); n != NULL; n = lst_next(n)) {
+    stack_entry_t *old = n->data;
+    if (strcmp(old->_for.index_variable->name, var->name) != 0)
+      continue;
+    int type = 0;
+    either_t *lv = variable_value(old->_for.index_variable, &type);
+    lv->number += old->_for.step;
+    if (((old->_for.step < 0) && (lv->number >= old->_for.end)) ||
+        ((old->_for.step > 0) && (lv->number <= old->_for.end))) {
+      stack_entry_t *again = malloc(sizeof(stack_entry_t));
+      *again = *old;
+      interpreter_state.runtime_stack = lst_append(interpreter_state.runtime_stack, again);
+      interpreter_state.next_statement = lst_next(old->_for.head);
+    }
+    return true;
+  }
+  return false;
+}
 static void clear_stack(void) {
   lst_free(interpreter_state.runtime_stack);
   interpreter_state.runtime_stack = NULL;
+  clear_finished_loops();
 }
 /* reset the DATA pointer CLEAR */
 static void reset_data_pointer(int line) {
