@@ -144,6 +144,7 @@ typedef struct {
 typedef struct statement_struct {
   int type; // the enum for this is in parse.h
   bool let_explicit;            // true for explicit LET, false for invisible LET
+  struct _list *then_parent;      // for a statement after THEN, the list node of its IF
   union {
     struct {
       variable_reference_t *generic_variable;

@@ -107,6 +107,7 @@ static bool slice_limits(const variable_reference_t *variable, const variable_st
 
 static list_t *find_line(int linenumber);
 static int line_for_statement(const list_t *s);
+static list_t *next_in_flow(list_t *statement);
 static int current_line(void);
 static int compute_first_line(void);
 static void perform_statement(list_t *statement_entry);
@@ -406,7 +407,7 @@ void interpreter_execute_statement_list(list_t *statement_list)
   list_t *statement_node = statement_list;
   while (statement_node) {
     interpreter_state.current_statement = statement_node;
-    interpreter_state.next_statement = lst_next(statement_node);
+    interpreter_state.next_statement = next_in_flow(statement_node);
     perform_statement(statement_node);
     if (interpreter_state.error_num != 0 || interpreter_state.running_state == 0)
       break;
@@ -2816,6 +2817,10 @@ static int line_for_statement(const list_t *statement)
     return -1;
 
   statement_t *target_statement = statement->data;
+
+  // statements after a THEN are not in the program list, they are on the IF's line
+  if (target_statement->then_parent != NULL)
+    return line_for_statement(target_statement->then_parent);
   for (int i = 0; i < MAX_LINE_NUMBER; i++) {
     if (interpreter_state.lines[i] == NULL)
       continue;
@@ -2840,6 +2845,50 @@ static int line_for_statement(const list_t *statement)
 
   return -1;
 } //line_for_statement
+
+/* the first statement at or after this node that is not empty. An empty
+ statement ("IF X THEN" with nothing after it, or a stray colon) is a NULL in
+ its list and does nothing. */
+static list_t *skip_empty_statements(list_t *node)
+{
+  while (node != NULL && node->data == NULL)
+    node = lst_next(node);
+  return node;
+}
+
+/* the statement that runs after this one when nothing jumps. The statements
+ after a THEN are kept in their own list, which ends in NULL, so when we fall
+ off the end of one we carry on after its IF. */
+static list_t *next_in_flow(list_t *statement)
+{
+  while (statement != NULL) {
+    list_t *next = lst_next(statement);
+    statement_t *ps = statement->data;
+    // an empty statement in a THEN list cannot point back at its IF, so step over it
+    if (ps != NULL && ps->then_parent != NULL)
+      next = skip_empty_statements(next);
+    if (next != NULL)
+      return next;
+    if (ps == NULL || ps->then_parent == NULL)
+      return NULL;
+    statement = ps->then_parent;
+  }
+  return NULL;
+}
+
+/* point every statement after a THEN back at its IF, including nested IFs */
+static void link_then_statements(list_t *statement_list)
+{
+  for (list_t *node = statement_list; node != NULL; node = lst_next(node)) {
+    statement_t *ps = node->data;
+    if (ps == NULL || ps->type != IF || ps->parms._if.then_expression == NULL)
+      continue;
+    for (list_t *then_node = ps->parms._if.then_expression; then_node != NULL; then_node = lst_next(then_node))
+      if (then_node->data != NULL)
+        ((statement_t *)then_node->data)->then_parent = node;
+    link_then_statements(ps->parms._if.then_expression);
+  }
+}
 
 /**
  * Curries line_for_statement to return the current line.
@@ -3983,11 +4032,11 @@ static void perform_statement(list_t *statement_entry)
             if (((statement_t *)test_statement->data)->type == NEXT)
               break;
             else
-              test_statement = lst_next(test_statement);
+              test_statement = next_in_flow(test_statement);
           }
           // see if the last thing we found was a NEXT
           if (test_statement != NULL && ((statement_t *)test_statement->data)->type == NEXT) {
-            interpreter_state.next_statement = test_statement->next;
+            interpreter_state.next_statement = next_in_flow(test_statement);
           }
         } // it's a FOR
       }
@@ -4081,7 +4130,7 @@ static void perform_statement(list_t *statement_entry)
           free(new_for);
           
           // Find the matching NEXT statement
-          list_t *test_statement = lst_next(statement_entry);
+          list_t *test_statement = next_in_flow(statement_entry);
           int nesting_level = 1;
           while (test_statement != NULL && nesting_level > 0) {
             statement_t *stmt = (statement_t *)test_statement->data;
@@ -4092,12 +4141,12 @@ static void perform_statement(list_t *statement_entry)
               if (nesting_level == 0)
                 break;
             }
-            test_statement = lst_next(test_statement);
+            test_statement = next_in_flow(test_statement);
           }
           
           // Jump past the NEXT statement
           if (test_statement != NULL && ((statement_t *)test_statement->data)->type == NEXT) {
-            interpreter_state.next_statement = lst_next(test_statement);
+            interpreter_state.next_statement = next_in_flow(test_statement);
           }
         } else {
           // Normal case: push FOR entry to stack and execute body
@@ -4173,7 +4222,7 @@ static void perform_statement(list_t *statement_entry)
         interpreter_state.runtime_stack = lst_append(interpreter_state.runtime_stack, new_sub);
 
         new_sub->type = gosub_entry;
-        new_sub->gosub.returnpoint = lst_next(statement_entry);
+        new_sub->gosub.returnpoint = next_in_flow(statement_entry);
         // the GOSUB can take any expression, so we have to evaluate it (GOTO as well, but *not* THEN)
         interpreter_state.next_statement = find_line((int)floor(evaluate_expression(statement->parms.gosub).number));
       }
@@ -4192,13 +4241,13 @@ static void perform_statement(list_t *statement_entry)
         if (cond.number != 0) {
           // THEN might be an expression including a GOTO or an implicit GOTO
           if (statement->parms._if.then_expression) {
-            // in gnbasic this was next = perform_statement, which meant it could only
-            // perform a single statement after the IF, which is not the case in
-						// MS. for this to work properly, the then_expression has to be a list
-						// that is not connected to the next line, it has to end on a NULL.
-            for (list_t *I = statement->parms._if.then_expression; I != NULL; I = lst_next(I)) {
-              perform_statement(I);
-            }
+            // the statements after THEN run in the normal way, so a GOTO, GOSUB or
+            // RETURN among them takes effect at once. When the list runs out,
+            // next_in_flow continues after the IF.
+            // if nothing but empty statements follow the THEN, carry on after the IF
+            list_t *first_then = skip_empty_statements(statement->parms._if.then_expression);
+            if (first_then != NULL)
+              interpreter_state.next_statement = first_then;
           } else {
             // if the THEN is not an expression, jump to that line
             interpreter_state.next_statement = find_line(statement->parms._if.then_linenumber);
@@ -5412,7 +5461,7 @@ EXIT_MAT_INPUT:
         } else {
           stack_entry_t *new_sub = calloc(1, sizeof(*new_sub));
           new_sub->type = gosub_entry;
-          new_sub->gosub.returnpoint = lst_next(statement_entry);
+          new_sub->gosub.returnpoint = next_in_flow(statement_entry);
           interpreter_state.runtime_stack = lst_append(interpreter_state.runtime_stack, new_sub);
           interpreter_state.next_statement = find_line(linenum);
         }
@@ -5962,7 +6011,7 @@ EXIT_MAT_INPUT:
           // if the line is -ve, that's because it was NEXT in the source
           // and we want to go to the next statement, not a line
           if (linenum < 0)
-            interpreter_state.next_statement = interpreter_state.error_statement->next;
+            interpreter_state.next_statement = next_in_flow(interpreter_state.error_statement);
           else
             interpreter_state.next_statement = find_line(linenum);
         }
@@ -6414,6 +6463,9 @@ void interpreter_post_parse(void)
   // and set the resulting list back into the first line
   // NOTE: do we need to do this? isn't this already there?
   interpreter_state.lines[first_line] = first_statement;
+
+  // let the statements after each THEN find their way back to the program
+  link_then_statements(first_statement);
   // and keep track of this for posterity
   interpreter_state.first_line = first_line;
   
@@ -6461,7 +6513,7 @@ void interpreter_run(void)
   // that one function until you get a NULL
   while (interpreter_state.current_statement) {
     // get the next statement from the one we're about to run
-    interpreter_state.next_statement = lst_next(interpreter_state.current_statement);
+    interpreter_state.next_statement = next_in_flow(interpreter_state.current_statement);
 
 
     // run the one we're on
