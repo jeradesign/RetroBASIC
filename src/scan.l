@@ -372,6 +372,22 @@ NUM       { return NUM; }  // number of items type in a single INPUT, or VAL in 
           }
 
  /* variable references */
+ /* a letter and two or more digits, as in Z10 or A12$: Microsoft BASIC
+    allows longer names but only the first two characters count, so Z10 is
+    the same variable as Z1. Only digits follow the letter, so this can't
+    take in a keyword: TO11 is still TO 11. */
+[A-Za-z@][0-9][0-9]+[\$%\!#]? {
+            char name[4];
+            int n = 2;
+            name[0] = yytext[0];
+            name[1] = yytext[1];
+            if (strchr("$%!#", yytext[yyleng - 1]))
+              name[n++] = yytext[yyleng - 1];
+            name[n] = '\0';
+            yylval.s = str_new(name);
+            return VARIABLE_NAME;
+          }
+
  /* currently set to allow only one or two chars plus an optional type indicator
     replace the ? with a * for multi-char variables */
 [A-Za-z@][A-Za-z0-9_]?[\$%\!#]? {
