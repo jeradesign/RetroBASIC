@@ -174,6 +174,8 @@ FNEND     { return FNEND; }
 FOR       { return FOR; }
 GO" "?SUB { return GOSUB; }
 GO" "?TO  { return GOTO; }
+GOT       { return GOTO; }    // three-letter abbreviation, as in WAR-2 (101 BASIC Computer Games)
+GOT/[0-9]+ { return GOTO; }   // GOT500: the digits count toward the match, so a long name does not take it
 IF        { return IF; }
 INPUT     { return INPUT; }
 LINPUT    { return INPUT_LINE; }
@@ -193,6 +195,7 @@ POKE      { return POKE; }
 NULL      { return NULLS; }   // MS BASIC, nulls after each line; ignored
 PRINT     { return PRINT; }
 PRINT[ \t]*@ { return PRINT_AT; } /* TRS-80 PRINT @ position */
+PRI       { return PRINT; }   // three-letter abbreviation
 \?        { return PRINT; }  /* ? is an alias for PRINT in many BASIC dialects */
 READ      { return READ; }
 REDIM     { return REDIM; }
@@ -204,6 +207,8 @@ STEP      { return STEP; }
 STOP      { return STOP; }
 THEN      { return THEN; }
 ELSE      { return ELSE; }
+THE       { return THEN; }    // three-letter abbreviation
+THE/[0-9]+ { return THEN; }   // THE20, as GOT500
 TO        { return TO; }
 USING     { return USING; }
 
